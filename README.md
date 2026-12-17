@@ -269,7 +269,8 @@ Common (all tools):
     rmm-start-<tool> → <tool>-installed
 
 Tool-specific extras: `splashtop-wizard-launch`, `splashtop-installed`,
-`rustdesk-password-set`, `rustdesk-id-<ID>`, `rustdesk-installed`,
+`rustdesk-password-set`, `rustdesk-password-failed`, `rustdesk-id-<ID>`,
+`rustdesk-id-unknown`, `rustdesk-installed`,
 `simplebeacon-launch`, `simplebeacon-running`,
 `simplebeacon-unconfigured` (no C2 server set in `.env`),
 `<tool>-already-running`, `rmm-download-failed` (payload missing on the
