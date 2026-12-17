@@ -15,5 +15,5 @@ services:
     volumes:
       - ./ttx/rmm:/opt/ttx/rmm:ro
     ports:
-      - "127.0.0.1:3000:3000" # facilitator dashboard; never sent through the tunnel
+      - "0.0.0.0:3000:3000" # facilitator dashboard on the Docker host's network interfaces
     # participant traffic uses the outbound cloudflared tunnel
