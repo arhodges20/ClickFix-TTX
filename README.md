@@ -12,7 +12,7 @@ Use only systems and participants authorized for the exercise. Plan to restore t
 
 - A Docker host with Docker Compose and access to the Internet for the participant tunnel.
 - A Windows test VM you can snapshot or reset.
-- A browser for the facilitator dashboard. If the browser is on another VM, that VM needs SSH access to the Docker host.
+- A browser that can reach the Docker host's IP address on TCP port 3000.
 - The installer and deployment settings for the module you choose below.
 
 ## Set up and run
@@ -64,13 +64,9 @@ The first build can take a few minutes. If the participant URL is not in the log
 
 ### 5. Open the facilitator dashboard
 
-On the Docker host, the dashboard is at `http://localhost:3000`. To view it from another VM, run this on the VM with a browser:
+From any VM on the lab network, open `http://DOCKER_HOST_IP:3000` in a browser, replacing `DOCKER_HOST_IP` with the Docker host's IP address. On the Docker host itself, `http://localhost:3000` also works. If the page does not load, allow TCP port 3000 from your facilitator VM or lab subnet in the Docker host's firewall and any VM network rules.
 
-```sh
-ssh -N -L 3000:127.0.0.1:3000 YOUR_USER@DOCKER_HOST
-```
-
-Replace `YOUR_USER` and `DOCKER_HOST` with your SSH username and Docker host name or IP. Keep the SSH session open, then visit `http://localhost:3000` in that VM's browser. Each facilitator VM can make its own tunnel. The participant URL is a separate Cloudflare quick tunnel; it does not expose the dashboard.
+The dashboard has no login or HTTPS, so keep port 3000 limited to your controlled lab network. The participant URL is a separate Cloudflare quick tunnel; it does not expose the dashboard.
 
 ### 6. Rehearse on the Windows VM
 
