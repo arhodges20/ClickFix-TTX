@@ -18,6 +18,7 @@
   <div class="card"><div class="label">Machines seen</div><div class="value" id="machines">0</div></div>
 </div>
 <section class="panel"><h2>What these events mean</h2><p>A browser clipboard copy is local to that participant and does not prove execution. A <code>stage1-start</code> event shows that the first script ran and reached the server. Installer events report subsequent steps; they do not prove remote console access.</p><small>Progress beacons are requests to /beacon recorded by nginx. The endpoint intentionally returns 404.</small></section>
+<section class="panel"><h2>Machine progress</h2><div class="scroll"><table><thead><tr><th>Machine</th><th>First stage</th><th>Module</th><th>Password command</th><th>ID report</th></tr></thead><tbody id="progressRows"></tbody></table><div id="progressEmpty" class="empty">Waiting for machines.</div></div></section>
 <section class="panel"><div class="bar"><h2>Event timeline</h2><div><label for="machineFilter">Machine </label><select id="machineFilter"><option value="">All machines</option></select> <a href="/api/export.csv"><button>Export CSV</button></a></div></div><p id="error"></p><div class="scroll"><table><thead><tr><th>Time</th><th>Machine</th><th>User</th><th>Stage</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty">Waiting for events.</div></div></section>
 </main>
 <script>
@@ -30,7 +31,28 @@ async function refresh(){
     byId('tool').textContent=status.tool;
     byId('payload').textContent=status.payload_ready?'Present':'Missing';
     byId('url').textContent=status.url||'Starting…';
-    byId('machines').textContent=new Set(events.map(e=>e.host).filter(Boolean)).size;
+    const machines=new Map();
+    for(const event of events){
+      if(!event.host) continue;
+      if(!machines.has(event.host)) machines.set(event.host,{stage:false,module:'Waiting',password:'—',id:false});
+      const progress=machines.get(event.host), stage=event.stage;
+      if(stage==='stage1-start') progress.stage=true;
+      if(stage.endsWith('-installed')) progress.module='Installed reported';
+      if(stage.endsWith('-notready')||stage.endsWith('-download-failed')) progress.module='Check event log';
+      if(stage==='rustdesk-password-set') progress.password='Confirmed';
+      if(stage==='rustdesk-password-failed') progress.password='Failed';
+      if(stage.startsWith('rustdesk-id-')&&stage!=='rustdesk-id-unknown') progress.id=true;
+    }
+    byId('machines').textContent=machines.size;
+    const progressRows=byId('progressRows'); progressRows.replaceChildren();
+    for(const [host,progress] of [...machines].sort((a,b)=>a[0].localeCompare(b[0]))){
+      const tr=document.createElement('tr');
+      for(const value of [host,progress.stage?'Reached':'—',progress.module,progress.password,progress.id?'Reported':'—']){
+        const td=document.createElement('td'); td.textContent=value; tr.append(td);
+      }
+      progressRows.append(tr);
+    }
+    byId('progressEmpty').hidden=machines.size>0;
     const filter=byId('machineFilter'), selected=filter.value;
     const hosts=[...new Set(events.map(e=>e.host).filter(Boolean))].sort();
     filter.replaceChildren(new Option('All machines',''),...hosts.map(host=>new Option(host,host)));

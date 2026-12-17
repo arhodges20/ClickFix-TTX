@@ -16,4 +16,4 @@ services:
       - ./ttx/rmm:/opt/ttx/rmm:ro
     ports:
       - "127.0.0.1:3000:3000" # facilitator dashboard; never sent through the tunnel
-    # no ports published - cloudflared is outbound-only
+    # participant traffic uses the outbound cloudflared tunnel

@@ -39,7 +39,7 @@ docker compose up -d --build
 2. Read `docker logs ttx-lab | tail -20` for the participant URL, module and
    facilitator address.
 3. On the Docker host, open `http://localhost:3000`. If operating remotely,
-   forward the port with `ssh -L 3000:localhost:3000 <user>@<docker-host>`.
+   forward the port with `ssh -N -L 3000:127.0.0.1:3000 <user>@<docker-host>`.
 4. Use a resettable Windows test VM and a consenting participant. For
    RustDesk's permanent password command, run the exercise from an elevated
    Windows PowerShell. Confirm the expected stage events in the dashboard.
