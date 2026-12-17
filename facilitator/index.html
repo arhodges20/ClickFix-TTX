@@ -40,6 +40,7 @@ async function refresh(){
       if(stage.endsWith('-installed')) progress.module='Installed reported';
       if(stage.endsWith('-notready')||stage.endsWith('-download-failed')) progress.module='Check event log';
       if(stage==='rustdesk-password-set') progress.password='Confirmed';
+      if(stage==='rustdesk-password-unverified') progress.password='Needs connection check';
       if(stage==='rustdesk-password-failed') progress.password='Failed';
       if(stage.startsWith('rustdesk-id-')&&stage!=='rustdesk-id-unknown') progress.id=true;
     }

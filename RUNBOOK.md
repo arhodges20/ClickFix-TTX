@@ -45,8 +45,9 @@ docker compose up -d --build
    Windows PowerShell. Confirm the expected stage events in the dashboard.
    A clipboard copy is not proof that a command ran; the first server-side
    signal is `stage1-start`. A `rustdesk-password-set` event means RustDesk
-   confirmed the password command; test an actual connection before relying
-   on it.
+   printed confirmation. `rustdesk-password-unverified` means the command
+   returned silently. Test an actual connection before relying on either
+   result.
 5. Export the CSV for the debrief and run
    `cleanup-scripts/cleanup-victim.ps1` on the test VM. Confirm it reports no
    `[STILL ON]` items. Restore the VM snapshot before another rehearsal.

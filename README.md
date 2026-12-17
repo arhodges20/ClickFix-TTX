@@ -136,7 +136,8 @@ password**. Both are handled by the dropper:
 1. **Password** — the victim-side script sets the permanent unattended
    password from `RUSTDESK_PASSWORD` in `.env` right after install.
    Preflight requires a deployment value. `rustdesk-password-set` means
-   RustDesk confirmed the password command; verify an actual connection.
+   RustDesk printed confirmation. `rustdesk-password-unverified` means it
+   returned silently; verify an actual connection in either case.
 2. **ID** — the script then reads the machine's connection ID and beacons
    it home. Grab it from the logs:
 
@@ -158,7 +159,8 @@ Common (all tools):
     rmm-start-<tool> → <tool>-installed
 
 Tool-specific extras: `splashtop-wizard-launch`, `splashtop-installed`,
-`rustdesk-password-set`, `rustdesk-password-failed`, `rustdesk-id-<ID>`,
+`rustdesk-password-set`, `rustdesk-password-unverified`,
+`rustdesk-password-failed`, `rustdesk-id-<ID>`,
 `rustdesk-id-unknown`, `rustdesk-installed`,
 `simplebeacon-launch`, `simplebeacon-running`,
 `simplebeacon-unconfigured` (no C2 server set in `.env`),
