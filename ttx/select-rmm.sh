@@ -37,8 +37,13 @@ NAME="${NAMES[$FOUND]}"
 PAYLOAD="${FILES[$FOUND]}"
 PAYLOAD_PATH="$ROOT/rmm/$TOOL/$PAYLOAD"
 
-# ---- activate: inject the tool id into the loader (idempotent on restarts)
+# ---- activate: inject the tool id into the loader -------------------------
+# First pass: replace the build-time placeholder (first container start).
+# Second pass: replace any previously-active tool id (runtime switch).
+# Both are idempotent — the line always reads  $Tool = '<id>'  afterwards.
 sed -i "s|__RMM_TOOL__|$TOOL|g" "$ROOT/rmm.ps1"
+# Replace the $Tool assignment line regardless of its current value
+sed -i -E "s|^(\\\$Tool[[:space:]]*=[[:space:]]*).*|\1'$TOOL'|" "$ROOT/rmm.ps1"
 
 # ---- payload presence check (warn only - partial testing is allowed) ------
 if [ -n "$PAYLOAD" ] && [ ! -f "$PAYLOAD_PATH" ]; then

@@ -7,12 +7,18 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
+import threading
 from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(os.getenv('TTX_ROOT', '/var/www/html/ttx'))
+SOURCE = Path(os.getenv('TTX_SOURCE', '/opt/ttx/rmm'))
 ACCESS_LOG = Path(os.getenv('TTX_ACCESS_LOG', '/var/log/nginx/ttx-access.log'))
 PAGE = Path(__file__).with_name('index.html')
 REQUEST = re.compile(r'\[([^]]+)\] "GET ([^ ]+) HTTP/[^"]+" (\d+)')
+
+# Serialise tool switches so two overlapping POSTs can't corrupt the served copy
+_switch_lock = threading.Lock()
 
 
 def parse_event(line):
@@ -49,6 +55,43 @@ def events():
     return [event for line in lines if (event := parse_event(line))][-5000:]
 
 
+def _parse_manifest(path):
+    """Read a tool manifest file and return its fields as a dict."""
+    fields = {}
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith('#'):
+            continue
+        key, _, value = line.partition('=')
+        fields[key.strip()] = value.strip().strip('"')
+    return fields
+
+
+def available_tools():
+    """Discover every RMM module from rmm/*/manifest under ROOT."""
+    tools = []
+    rmm_dir = ROOT / 'rmm'
+    if not rmm_dir.is_dir():
+        return tools
+    for manifest in sorted(rmm_dir.glob('*/manifest')):
+        fields = _parse_manifest(manifest)
+        tool_id = fields.get('TOOL_ID', '')
+        if not tool_id:
+            continue
+        payload_file = fields.get('PAYLOAD_FILE', '')
+        payload_present = bool(
+            payload_file and (rmm_dir / tool_id / payload_file).is_file()
+        )
+        tools.append({
+            'id': tool_id,
+            'name': fields.get('DISPLAY_NAME', tool_id),
+            'payload_file': payload_file,
+            'payload_present': payload_present,
+            'readme': fields.get('README', ''),
+        })
+    return tools
+
+
 def status():
     active = (ROOT / '.active-rmm')
     current = (ROOT / '.current-url')
@@ -63,7 +106,52 @@ def status():
                 payload = line.partition('=')[2].strip('"')
                 break
     ready = bool(payload and (ROOT / 'rmm' / tool_id / payload).is_file())
-    return {'tool': tool, 'url': url, 'payload_ready': ready}
+    return {'tool': tool, 'tool_id': tool_id, 'url': url, 'payload_ready': ready}
+
+
+def switch_tool(new_tool_id):
+    """Switch the active RMM module at runtime.
+
+    Re-runs prepare.py to get a fresh copy from the read-only source,
+    then select-rmm.sh + set-url.sh so the served files are correct.
+
+    Returns (success: bool, message: str).
+    """
+    # Validate against available manifests
+    known_ids = {t['id'] for t in available_tools()}
+    if new_tool_id not in known_ids:
+        return False, f'Unknown tool "{new_tool_id}". Available: {", ".join(sorted(known_ids))}'
+
+    with _switch_lock:
+        try:
+            # 1. Re-run prepare.py with the new tool
+            env = {**os.environ, 'RMM_TOOL': new_tool_id}
+            subprocess.run(
+                ['python3', str(Path(__file__).with_name('prepare.py'))],
+                env=env, check=True, capture_output=True, text=True,
+            )
+
+            # 2. Re-run select-rmm.sh to inject the tool id into rmm.ps1
+            select_script = ROOT / 'select-rmm.sh'
+            subprocess.run(
+                ['bash', str(select_script), new_tool_id],
+                check=True, capture_output=True, text=True,
+            )
+
+            # 3. Re-run set-url.sh to rewrite URLs in the new tool's files
+            current_url_file = ROOT / '.current-url'
+            if current_url_file.exists():
+                url = current_url_file.read_text().strip()
+                set_url_script = ROOT / 'set-url.sh'
+                subprocess.run(
+                    ['bash', str(set_url_script), url],
+                    check=True, capture_output=True, text=True,
+                )
+
+            return True, f'Switched to {new_tool_id}'
+        except subprocess.CalledProcessError as exc:
+            detail = (exc.stderr or exc.stdout or str(exc)).strip()
+            return False, f'Switch failed: {detail}'
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -73,11 +161,25 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(content)))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
-        self.send_header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'")
+        # Allow the in-page facilitator console (served via tunnel) to reach this API
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        if content_type.startswith('text/html'):
+            self.send_header('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'")
         if filename:
             self.send_header('Content-Disposition', f'attachment; filename="{filename}"')
         self.end_headers()
         self.wfile.write(content)
+
+    def do_OPTIONS(self):
+        """Handle CORS preflight for the in-page facilitator console."""
+        self.send_response(204)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.send_header('Content-Length', '0')
+        self.end_headers()
 
     def do_GET(self):
         route = urlsplit(self.path).path
@@ -87,12 +189,33 @@ class Handler(BaseHTTPRequestHandler):
             self.send(json.dumps(status()).encode(), 'application/json')
         elif route == '/api/events':
             self.send(json.dumps(events()).encode(), 'application/json')
+        elif route == '/api/tools':
+            self.send(json.dumps(available_tools()).encode(), 'application/json')
         elif route == '/api/export.csv':
             output = StringIO()
             writer = csv.DictWriter(output, fieldnames=['time', 'host', 'user', 'stage'])
             writer.writeheader()
             writer.writerows(events())
             self.send(output.getvalue().encode(), 'text/csv; charset=utf-8', 'ttx-events.csv')
+        else:
+            self.send_error(404)
+
+    def do_POST(self):
+        route = urlsplit(self.path).path
+        if route == '/api/switch-rmm':
+            length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(length) if length else b'{}'
+            try:
+                data = json.loads(body)
+            except (json.JSONDecodeError, ValueError):
+                self.send(json.dumps({'ok': False, 'error': 'Invalid JSON'}).encode(), 'application/json')
+                return
+            tool_id = data.get('tool', '').strip()
+            if not tool_id:
+                self.send(json.dumps({'ok': False, 'error': 'Missing "tool" field'}).encode(), 'application/json')
+                return
+            ok, message = switch_tool(tool_id)
+            self.send(json.dumps({'ok': ok, 'error': '' if ok else message, 'message': message}).encode(), 'application/json')
         else:
             self.send_error(404)
 
