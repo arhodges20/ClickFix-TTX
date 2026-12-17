@@ -388,6 +388,13 @@
       <span>Tabletop exercise &middot; press F to toggle</span>
     </div>
 
+    <label class="fac-label" for="facRmm">RMM module</label>
+    <div style="display:flex;gap:8px;align-items:center">
+      <select id="facRmm" style="flex:1;background:#0F1218;border:1px solid #2A3140;color:#D7DEE9;font:400 12px 'IBM Plex Mono',monospace;padding:8px;border-radius:8px"></select>
+      <button class="fac-btn primary" id="facRmmSwitch" type="button">Switch</button>
+    </div>
+    <div class="fac-msg" id="facRmmMsg"></div>
+
     <label class="fac-label" for="facPayload">Clipboard payload (what the victim pastes)</label>
     <textarea id="facPayload" rows="4" spellcheck="false"></textarea>
 
@@ -738,6 +745,67 @@ document.getElementById('facReset').addEventListener('click', () => {
   updateStats();
   log('info', 'Simulation reset — payload and counters restored');
 });
+
+/* ------------------------------------------------------------------ */
+/* RMM module switcher (talks to the facilitator API on localhost:3000) */
+/* ------------------------------------------------------------------ */
+const FAC_API = 'http://localhost:3000';
+const facRmm = document.getElementById('facRmm');
+const facRmmMsg = document.getElementById('facRmmMsg');
+let facCurrentTool = '';
+
+async function loadRmmTools(){
+  try {
+    const [toolsRes, statusRes] = await Promise.all([
+      fetch(FAC_API + '/api/tools'),
+      fetch(FAC_API + '/api/status'),
+    ]);
+    if (!toolsRes.ok) throw new Error('API unavailable');
+    const tools = await toolsRes.json();
+    const st = statusRes.ok ? await statusRes.json() : {};
+    facCurrentTool = st.tool_id || '';
+    facRmm.replaceChildren();
+    for (const t of tools) {
+      const opt = new Option(t.name + (t.payload_present ? '' : ' ⚠ no payload'), t.id);
+      facRmm.append(opt);
+    }
+    facRmm.value = facCurrentTool;
+    log('info', 'RMM modules loaded — active: ' + (facCurrentTool || 'unknown'));
+  } catch(e) {
+    facRmm.replaceChildren(new Option('Could not reach facilitator API', ''));
+    log('warn', 'Could not load RMM tools: ' + e.message);
+  }
+}
+
+document.getElementById('facRmmSwitch').addEventListener('click', async () => {
+  const toolId = facRmm.value;
+  if (!toolId) return;
+  if (toolId === facCurrentTool) { facRmmMsg.textContent = 'Already active.'; return; }
+  facRmmMsg.textContent = 'Switching…';
+  document.getElementById('facRmmSwitch').disabled = true;
+  try {
+    const res = await fetch(FAC_API + '/api/switch-rmm', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({tool: toolId}),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      facCurrentTool = toolId;
+      facRmmMsg.textContent = '✓ ' + data.message;
+      log('ok', 'Switched RMM to ' + toolId);
+    } else {
+      facRmmMsg.textContent = '✗ ' + data.error;
+      log('bad', 'RMM switch failed: ' + data.error);
+    }
+  } catch(e) {
+    facRmmMsg.textContent = '✗ ' + e.message;
+    log('bad', 'RMM switch error: ' + e.message);
+  }
+  document.getElementById('facRmmSwitch').disabled = false;
+});
+
+loadRmmTools();
 
 /* boot */
 log('info', 'Console ready — the device is armed. Any click copies the payload.');

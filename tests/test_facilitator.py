@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 import tempfile
 import threading
-from urllib.request import urlopen
+from urllib.request import urlopen, Request
 from http.server import ThreadingHTTPServer
 import json
 import unittest
@@ -50,6 +50,100 @@ class FacilitatorTests(unittest.TestCase):
                 prepare.main()
             self.assertEqual((source / 'rustdesk/install.ps1').read_bytes(), original)
             self.assertIn("$Password     = 'test''pass'", (destination / 'rustdesk/install.ps1').read_text())
+
+    def test_tools_api_discovers_manifests(self):
+        """GET /api/tools returns the available RMM modules from manifests."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            # Set up a minimal rmm structure with two tools
+            for tool_id, name in [('alpha', 'Alpha Tool'), ('beta', 'Beta Tool')]:
+                tool_dir = root / 'rmm' / tool_id
+                tool_dir.mkdir(parents=True)
+                (tool_dir / 'manifest').write_text(
+                    f'TOOL_ID={tool_id}\nDISPLAY_NAME="{name}"\nPAYLOAD_FILE=payload.bin\n'
+                )
+                (tool_dir / 'payload.bin').write_bytes(b'\x00')
+            with patch.object(server, 'ROOT', root):
+                httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
+                thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    base = f'http://127.0.0.1:{httpd.server_port}'
+                    with urlopen(base + '/api/tools') as response:
+                        tools = json.load(response)
+                    ids = [t['id'] for t in tools]
+                    self.assertIn('alpha', ids)
+                    self.assertIn('beta', ids)
+                    alpha = next(t for t in tools if t['id'] == 'alpha')
+                    self.assertTrue(alpha['payload_present'])
+                    self.assertEqual(alpha['name'], 'Alpha Tool')
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+
+    def test_status_includes_tool_id(self):
+        """GET /api/status includes the tool_id field for the UI selector."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / '.active-rmm').write_text('rustdesk (RustDesk Host)')
+            rmm_dir = root / 'rmm' / 'rustdesk'
+            rmm_dir.mkdir(parents=True)
+            (rmm_dir / 'manifest').write_text('TOOL_ID=rustdesk\nPAYLOAD_FILE=rustdesk-host.exe\n')
+            with patch.object(server, 'ROOT', root):
+                httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
+                thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    base = f'http://127.0.0.1:{httpd.server_port}'
+                    with urlopen(base + '/api/status') as response:
+                        data = json.load(response)
+                    self.assertEqual(data['tool_id'], 'rustdesk')
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+
+    def test_switch_rmm_rejects_unknown_tool(self):
+        """POST /api/switch-rmm returns an error for an unknown tool id."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            # One valid tool so available_tools() returns something
+            tool_dir = root / 'rmm' / 'alpha'
+            tool_dir.mkdir(parents=True)
+            (tool_dir / 'manifest').write_text('TOOL_ID=alpha\nDISPLAY_NAME="Alpha"\n')
+            with patch.object(server, 'ROOT', root):
+                httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
+                thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    base = f'http://127.0.0.1:{httpd.server_port}'
+                    body = json.dumps({'tool': 'nonexistent'}).encode()
+                    req = Request(base + '/api/switch-rmm', data=body,
+                                  headers={'Content-Type': 'application/json'})
+                    with urlopen(req) as response:
+                        data = json.load(response)
+                    self.assertFalse(data['ok'])
+                    self.assertIn('nonexistent', data['error'])
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+
+    def test_cors_preflight(self):
+        """OPTIONS requests return CORS headers for the in-page console."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with patch.object(server, 'ROOT', root):
+                httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
+                thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    base = f'http://127.0.0.1:{httpd.server_port}'
+                    req = Request(base + '/api/switch-rmm', method='OPTIONS')
+                    with urlopen(req) as response:
+                        self.assertEqual(response.status, 204)
+                        self.assertEqual(response.headers['Access-Control-Allow-Origin'], '*')
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
 
 
 if __name__ == '__main__':

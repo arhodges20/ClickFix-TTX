@@ -17,18 +17,61 @@
   <div class="card"><div class="label">Participant URL</div><div class="value" id="url">Loading…</div></div>
   <div class="card"><div class="label">Machines seen</div><div class="value" id="machines">0</div></div>
 </div>
+<section class="panel"><h2>Switch RMM module</h2><p>Change which remote-access tool the victim install deploys. The switch takes effect immediately — the next victim payload download will use the new module.</p><div class="bar"><select id="rmmSelect"><option value="">Loading tools…</option></select> <button id="rmmSwitch">Switch</button></div><div id="rmmMsg" style="margin-top:8px;font-size:13px;min-height:18px"></div></section>
 <section class="panel"><h2>What these events mean</h2><p>A browser clipboard copy is local to that participant and does not prove execution. A <code>stage1-start</code> event shows that the first script ran and reached the server. Installer events report subsequent steps; they do not prove remote console access.</p><small>Progress beacons are requests to /beacon recorded by nginx. The endpoint intentionally returns 404.</small></section>
 <section class="panel"><h2>Machine progress</h2><div class="scroll"><table><thead><tr><th>Machine</th><th>First stage</th><th>Module</th><th>Password command</th><th>ID report</th></tr></thead><tbody id="progressRows"></tbody></table><div id="progressEmpty" class="empty">Waiting for machines.</div></div></section>
 <section class="panel"><div class="bar"><h2>Event timeline</h2><div><label for="machineFilter">Machine </label><select id="machineFilter"><option value="">All machines</option></select> <a href="/api/export.csv"><button>Export CSV</button></a></div></div><p id="error"></p><div class="scroll"><table><thead><tr><th>Time</th><th>Machine</th><th>User</th><th>Stage</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty">Waiting for events.</div></div></section>
 </main>
 <script>
 const byId = id => document.getElementById(id);
+let currentToolId = '';
+
+/* ---- RMM tool switcher ---- */
+async function loadTools(){
+  try {
+    const res = await fetch('/api/tools');
+    if (!res.ok) return;
+    const tools = await res.json();
+    const sel = byId('rmmSelect');
+    sel.replaceChildren();
+    for (const t of tools) {
+      const opt = new Option(t.name + (t.payload_present ? '' : ' (no payload)'), t.id);
+      sel.append(opt);
+    }
+    if (currentToolId) sel.value = currentToolId;
+  } catch(_){}
+}
+
+byId('rmmSwitch').addEventListener('click', async () => {
+  const sel = byId('rmmSelect');
+  const toolId = sel.value;
+  const msg = byId('rmmMsg');
+  if (!toolId) return;
+  if (toolId === currentToolId) { msg.textContent = 'Already active.'; return; }
+  msg.textContent = 'Switching…';
+  byId('rmmSwitch').disabled = true;
+  try {
+    const res = await fetch('/api/switch-rmm', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({tool: toolId}),
+    });
+    const data = await res.json();
+    msg.textContent = data.ok ? '✓ ' + data.message : '✗ ' + data.error;
+    if (data.ok) { currentToolId = toolId; refresh(); }
+  } catch(e) { msg.textContent = '✗ ' + e.message; }
+  byId('rmmSwitch').disabled = false;
+});
+
+loadTools();
+
 async function refresh(){
   try{
     const [statusResponse,eventsResponse]=await Promise.all([fetch('/api/status'),fetch('/api/events')]);
     if(!statusResponse.ok||!eventsResponse.ok) throw new Error('Dashboard API unavailable');
     const status=await statusResponse.json(), events=await eventsResponse.json();
     byId('tool').textContent=status.tool;
+    currentToolId = status.tool_id;
+    byId('rmmSelect').value = currentToolId;
     byId('payload').textContent=status.payload_ready?'Present':'Missing';
     byId('url').textContent=status.url||'Starting…';
     const machines=new Map();
