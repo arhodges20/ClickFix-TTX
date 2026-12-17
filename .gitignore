@@ -8,3 +8,6 @@ ttx/rmm/*/*.exe
 # session state
 ttx/.current-url
 ttx/.active-rmm
+
+# victim cleanup transcripts are local run artifacts
+cleanup-scripts/cleanup-victim.log

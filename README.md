@@ -61,10 +61,11 @@ github.com/rustdesk/rustdesk/releases and use that URL instead.)
        # run this from wherever the extracted .msi is:
        scp streamer.msi <user>@<docker-host>:~/ClickFix/ClickFix-TTX/ttx/rmm/splashtop/streamer.msi
 
-**Option C — Beaconator C2 beacon (silent, no payload download needed):**
+**Option C — Beaconator C2 beacon (silent, payload included):**
 
-The payload (`SimpleBeacon.ps1`) already ships with the lab — just point
-it at your Beaconator C2 listener before launching:
+The payload (`SimpleBeacon.ps1`) already ships with the lab, so no
+host-side download is needed. Point it at your Beaconator C2 listener
+before launching:
 
     # edit ttx/rmm/simplebeacon/install.ps1 on the Docker host:
     #   $C2Server   = '10.0.0.5'    # your Beaconator server IP
@@ -78,13 +79,15 @@ tunnel is only used for the one-time payload download, so your Beaconator
 listener just needs to be reachable from the victim network (e.g. your
 ethically authorized range).
 
-**Verify (whichever you picked):**
+**Verify the payload for the tool you picked:**
 
-    ls -lh ttx/rmm/rustdesk/rustdesk-host.exe      # or .../splashtop/streamer.msi
-    file ttx/rmm/rustdesk/rustdesk-host.exe        # must say "PE32+ executable"
+    ls -lh ttx/rmm/rustdesk/rustdesk-host.exe
+    file ttx/rmm/rustdesk/rustdesk-host.exe        # PE32+ executable
 
-If `file` says zip/HTML instead of PE32+ executable, the download failed —
-redo the step. Two classic mistakes to avoid:
+For Splashtop, check `ttx/rmm/splashtop/streamer.msi` instead. For
+Beaconator, check `ttx/rmm/simplebeacon/SimpleBeacon.ps1`; it is included
+in the repo. If a downloaded binary shows as zip/HTML instead of an
+executable or MSI, download it again. Two common mistakes to avoid:
 
 - the file must NOT be in a nested path like
   `ttx/rmm/rustdesk/ttx/rmm/rustdesk/rustdesk-host.exe` (this happens when
@@ -106,11 +109,11 @@ for each tool is checked live on every run:
 
     Which RMM tool should victims receive?
 
-      1) Splashtop Streamer (MSI wizard)         [payload OK]
-      2) RustDesk Host (silent)                   [payload OK]
-      3) Beaconator C2 Beacon (PowerShell, silent) [payload OK]
+      1) RustDesk Host (silent)                   [payload OK]
+      2) Beaconator C2 Beacon (PowerShell, silent) [payload OK]
+      3) Splashtop Streamer (MSI wizard)          [payload OK]
 
-    Selection (1-3): 2
+    Selection (1-3): 1
 
 If your tool still says `[PAYLOAD MISSING]`, go back and re-check Step 2 —
 the menu is a live filesystem check, so it flips to OK the moment the file
@@ -172,7 +175,7 @@ shows up as a `200` line in the docker logs.
       docker logs -f ttx-lab
 
 - The facilitator console is on the lure page itself — press `F`
-  (copy stats, event log, editable payload)
+  (local copy stats, local event log, editable payload)
 - When the `rmm-start-<tool>` → `<tool>-installed` beacons arrive, the
   machine is in your RMM console — connect and take over
 
@@ -204,8 +207,8 @@ without placing a payload binary or using a victim machine:
 2. Click anywhere on the page, then paste into a text editor — the
    `powershell ... stage1.ps1 ... iex` command should be on your clipboard
    (DON'T run it unless you want this machine to be a victim)
-3. Press `F` — the facilitator console slides in (copy stats, event log,
-   editable payload)
+3. Press `F` — the facilitator console slides in (this browser tab's
+   copy stats and event log, editable payload)
 
 ## Victim flow
 

@@ -74,7 +74,7 @@ or team-bound and should never be committed).
 ### 5. Add a cleanup module: `cleanup-scripts/tools/<newtool>.ps1`
 
 So victims can be reset between runs. It is dot-sourced by
-`cleanup-victim.ps1` (the `Did` / `Skip` helpers are in scope). Clean, in
+`cleanup-victim.ps1` (the `Did` / `Skip` / `Warn` helpers are in scope). Clean, in
 order: the agent process, the installed program (registry Uninstall keys),
 its data folders, and the payload file your `install.ps1` downloads.
 See `tools/rustdesk.ps1` for a full example.
@@ -104,6 +104,6 @@ Then paste the command on a test victim and watch for your beacons:
 
 Conventions worth keeping when you fork: ASCII-only PowerShell, LF line
 endings for shell scripts, and the two placeholder systems —
-`__RMM_TOOL__` in `rmm.ps1` (injected by `select-rmm.sh`; keep exactly
-one occurrence so the sed can't hit anything else) and
+`__RMM_TOOL__` in the `$Tool` assignment in `rmm.ps1` (injected by
+`select-rmm.sh`) and
 `http://YOUR-HOST:8000` in payloads (rewritten by `set-url.sh`).

@@ -14,7 +14,7 @@ re-run on it. Removes **everything** the attack chain drops:
 
 ## Usage
 
-On the victim machine, from an **elevated** PowerShell:
+On the victim machine (auto-relaunches itself elevated if needed):
 
     powershell -ExecutionPolicy Bypass -File .\cleanup-victim.ps1
 
@@ -22,27 +22,38 @@ Only clean specific tools (core artifacts are always cleaned):
 
     powershell -ExecutionPolicy Bypass -File .\cleanup-victim.ps1 -Tools rustdesk
 
-Output marks each item `[cleaned]` or `[absent ]` — it is idempotent and
-safe to run repeatedly (the second run should show all `[absent ]`).
+## Output legend
 
-## Notes
+Every removal is **verified after the fact** — the script never trusts an
+uninstaller's exit code:
 
-- Run elevated — the task deletion, MSI uninstall, and RustDesk service
-  removal all require administrator rights.
-- The RustDesk uninstaller (`rustdesk.exe --uninstall`) is known to leave
-  data folders behind (rustdesk/rustdesk#11960), so the script sweeps
-  `%ProgramData%\RustDesk`, every user's `AppData\Local|Roaming\RustDesk`,
-  and the LocalService profile folder afterwards.
-- Kill any wedged `msiexec` by hand if the Splashtop uninstall hangs
-  (the victim-side script already tries to prevent this).
+- `[cleaned  ]` — removed AND verified gone
+- `[absent   ]` — wasn't there to begin with
+- `[STILL ON]` — removal FAILED, item survived (also makes the script
+  exit non-zero)
+
+If any `[STILL ON]` appears, reboot the victim and re-run the script to
+confirm — some agents only fully release files/services after a reboot.
+
+## How the tool cleanups work (verify-don't-trust)
+
+RMM agents can leave processes, services, and data behind after an
+uninstall. The RustDesk and Splashtop cleanups stop matching processes and
+services, remove the installation and payload files, and verify the result.
+The Splashtop cleanup also runs the registered MSI uninstall when available.
+Surviving items are reported as `[STILL ON]`.
+
+The Splashtop cleanup matches on `Splashtop Streamer` specifically, so
+the operator-side **Splashtop Business** app is never touched.
 
 ## Adding a cleanup for a new RMM tool
 
 Mirror the payload-module pattern from `ttx/rmm/`:
 
 1. Create `tools/<newtool>.ps1` (copy an existing one as a template).
-2. Use the `Did` / `Skip` helpers (they are in scope — the main script
-   dot-sources your file) and clean, in order: the agent process, the
-   installed program (registry uninstall entry), its data folders, and the
-   payload file the victim-side `install.ps1` downloads.
-3. Done — `cleanup-victim.ps1` auto-discovers every `tools\*.ps1`.
+2. Use the `Did` / `Skip` / `Warn` helpers (they are in scope — the main
+   script dot-sources your file) and clean, in order: the agent process,
+   the installed program (registry uninstall entry), its data folders, and
+   the payload file the victim-side `install.ps1` downloads.
+3. End with a verification pass that checks everything is really gone.
+4. Done — `cleanup-victim.ps1` auto-discovers every `tools\*.ps1`.

