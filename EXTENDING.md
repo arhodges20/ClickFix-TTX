@@ -67,7 +67,7 @@ Conventions to keep:
 ### 4. Place the payload binary
 
 Put it at `ttx/rmm/<newtool>/<PAYLOAD_FILE>` on the Docker host. The
-folder is bind-mounted, so no rebuild is needed — `.gitignore` already
+folder is mounted read-only and copied into the container on startup — `.gitignore` already
 covers `*.msi` / `*.exe` under `ttx/rmm/*/` (payloads are deployment-
 or team-bound and should never be committed).
 
@@ -96,9 +96,10 @@ Then paste the command on a test victim and watch for your beacons:
 | `ttx/index.html` | lure page look, copy behavior, F-key facilitator console, `DEFAULT_PAYLOAD` command |
 | `ttx/stage1.ps1` | dropped filename (`WindowsVerification.ps1`), task name, stage1 beacons |
 | `ttx/rmm.ps1` | loader fallback tool, loader beacons |
-| `ttx/rmm/splashtop/install.ps1` | `dcode` deployment code |
-| `ttx/rmm/rustdesk/install.ps1` | `$Password`, `$ConfigString` (self-hosted/Pro) |
-| `ttx/rmm/simplebeacon/install.ps1` | `$C2Server`, `$C2Port`, `$C2Encoding`, `$C2Interval` (your Beaconator listener) |
+| `.env` | `SPLASHTOP_DCODE` deployment code |
+| `.env` | `RUSTDESK_PASSWORD` |
+| `ttx/rmm/rustdesk/install.ps1` | `$ConfigString` (self-hosted/Pro) |
+| `.env` | `BEACONATOR_SERVER`, `BEACONATOR_PORT`, `BEACONATOR_ENCODING`, `BEACONATOR_INTERVAL` |
 | `ttx/set-url.sh` | add any NEW top-level payload file that hardcodes URLs (per-tool `install.ps1` files are already globbed) |
 | `nginx.conf` | log format for the beacon "console" |
 

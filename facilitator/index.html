@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TTX facilitator</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#e6edf5;background:#101722}*{box-sizing:border-box}body{margin:0}header,main{max-width:1100px;margin:auto;padding:22px}header{border-bottom:1px solid #334050}h1{margin:0 0 6px;font-size:26px}p{color:#aab9c9}a{color:#86bdff}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.card,.panel{background:#1b2735;border:1px solid #354559;border-radius:10px;padding:16px}.label{font-size:12px;color:#aab9c9;text-transform:uppercase;letter-spacing:.08em}.value{margin-top:8px;font-weight:600;overflow-wrap:anywhere}.panel{margin-top:18px}h2{margin:0 0 12px;font-size:18px}select{background:#294767;color:#fff;border:1px solid #6586aa;border-radius:6px;padding:8px}button{border:1px solid #6586aa;background:#294767;color:#fff;border-radius:6px;padding:8px 12px;cursor:pointer}.bar{display:flex;align-items:center;justify-content:space-between;gap:16px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid #354559;vertical-align:top}th{font-size:12px;color:#aab9c9}td{font-family:ui-monospace,monospace;font-size:13px}.scroll{overflow:auto;max-height:55vh}.empty{padding:18px;color:#aab9c9}#error{color:#ffb29f}small{color:#aab9c9}
+</style>
+</head>
+<body>
+<header><h1>TTX facilitator</h1><p>Local session view · refreshes every 3 seconds</p></header>
+<main>
+<div class="cards">
+  <div class="card"><div class="label">Active module</div><div class="value" id="tool">Loading…</div></div>
+  <div class="card"><div class="label">Payload</div><div class="value" id="payload">Loading…</div></div>
+  <div class="card"><div class="label">Participant URL</div><div class="value" id="url">Loading…</div></div>
+  <div class="card"><div class="label">Machines seen</div><div class="value" id="machines">0</div></div>
+</div>
+<section class="panel"><h2>What these events mean</h2><p>A browser clipboard copy is local to that participant and does not prove execution. A <code>stage1-start</code> event shows that the first script ran and reached the server. Installer events report subsequent steps; they do not prove remote console access.</p><small>Progress beacons are requests to /beacon recorded by nginx. The endpoint intentionally returns 404.</small></section>
+<section class="panel"><div class="bar"><h2>Event timeline</h2><div><label for="machineFilter">Machine </label><select id="machineFilter"><option value="">All machines</option></select> <a href="/api/export.csv"><button>Export CSV</button></a></div></div><p id="error"></p><div class="scroll"><table><thead><tr><th>Time</th><th>Machine</th><th>User</th><th>Stage</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty">Waiting for events.</div></div></section>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+async function refresh(){
+  try{
+    const [statusResponse,eventsResponse]=await Promise.all([fetch('/api/status'),fetch('/api/events')]);
+    if(!statusResponse.ok||!eventsResponse.ok) throw new Error('Dashboard API unavailable');
+    const status=await statusResponse.json(), events=await eventsResponse.json();
+    byId('tool').textContent=status.tool;
+    byId('payload').textContent=status.payload_ready?'Present':'Missing';
+    byId('url').textContent=status.url||'Starting…';
+    byId('machines').textContent=new Set(events.map(e=>e.host).filter(Boolean)).size;
+    const filter=byId('machineFilter'), selected=filter.value;
+    const hosts=[...new Set(events.map(e=>e.host).filter(Boolean))].sort();
+    filter.replaceChildren(new Option('All machines',''),...hosts.map(host=>new Option(host,host)));
+    filter.value=hosts.includes(selected)?selected:'';
+    const visible=events.filter(event=>!filter.value||event.host===filter.value);
+    const rows=byId('rows'); rows.replaceChildren();
+    for(const event of visible.slice(-250).reverse()){
+      const tr=document.createElement('tr');
+      for(const value of [event.time,event.host,event.user,event.stage]){
+        const td=document.createElement('td'); td.textContent=value||'—'; tr.append(td);
+      }
+      rows.append(tr);
+    }
+    byId('empty').hidden=visible.length>0;
+    byId('error').textContent='';
+  }catch(error){byId('error').textContent=error.message;}
+}
+byId('machineFilter').addEventListener('change',refresh);
+refresh(); setInterval(refresh,3000);
+</script>
+</body>
+</html>

@@ -6,6 +6,14 @@ services:
     # RMM_TOOL is written by ./setup.sh into .env (default: splashtop)
     environment:
       - RMM_TOOL=${RMM_TOOL:-splashtop}
+      - RUSTDESK_PASSWORD=${RUSTDESK_PASSWORD:-}
+      - SPLASHTOP_DCODE=${SPLASHTOP_DCODE:-}
+      - BEACONATOR_SERVER=${BEACONATOR_SERVER:-}
+      - BEACONATOR_PORT=${BEACONATOR_PORT:-5074}
+      - BEACONATOR_ENCODING=${BEACONATOR_ENCODING:-plaintext}
+      - BEACONATOR_INTERVAL=${BEACONATOR_INTERVAL:-15}
     volumes:
-      - ./ttx/rmm:/var/www/html/ttx/rmm
+      - ./ttx/rmm:/opt/ttx/rmm:ro
+    ports:
+      - "127.0.0.1:3000:3000" # facilitator dashboard; never sent through the tunnel
     # no ports published - cloudflared is outbound-only

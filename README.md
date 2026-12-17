@@ -22,6 +22,19 @@ fork-and-customize guide (adding tools, changing the lure, conventions).
 - An account/download for whichever RMM tool you select
 - One victim Windows host (ideally WITHOUT that RMM agent already installed)
 
+## Testing the extensibility branch
+
+The [facilitator runbook](RUNBOOK.md) covers the branch's preflight check,
+local `.env` settings, facilitator dashboard, rehearsal, and reset steps.
+The dashboard is at `http://localhost:3000` on the Docker host; it is not
+served through the public participant tunnel.
+
+For a normal session, copy `.env.example` to `.env`, run `bash setup.sh`, set
+the selected module's values in `.env`, and run `bash preflight.sh` before
+`docker compose up -d --build`. The preflight check deliberately fails when
+an expected payload or deployment value is missing. You can still do the
+partial lure-page test below without a complete payload by skipping preflight.
+
 ## Quick start — first-time bring-up
 
 Everything below runs on the Docker host, from the repo root. Do the steps
@@ -59,19 +72,18 @@ github.com/rustdesk/rustdesk/releases and use that URL instead.)
 2. Copy the extracted .msi onto the Docker host:
 
        # run this from wherever the extracted .msi is:
-       scp streamer.msi <user>@<docker-host>:~/ClickFix/ClickFix-TTX/ttx/rmm/splashtop/streamer.msi
+       scp streamer.msi <user>@<docker-host>:<repo-root>/ttx/rmm/splashtop/streamer.msi
 
 **Option C — Beaconator C2 beacon (silent, payload included):**
 
 The payload (`SimpleBeacon.ps1`) already ships with the lab, so no
-host-side download is needed. Point it at your Beaconator C2 listener
-before launching:
+host-side download is needed. Set its listener address before launching:
 
-    # edit ttx/rmm/simplebeacon/install.ps1 on the Docker host:
-    #   $C2Server   = '10.0.0.5'    # your Beaconator server IP
-    #   $C2Port     = 5074
-    #   $C2Encoding = 'plaintext'   # must match the server (its default)
-    #   $C2Interval = 15            # seconds between check-ins
+    # set in .env on the Docker host:
+    #   BEACONATOR_SERVER=10.0.0.5
+    #   BEACONATOR_PORT=5074
+    #   BEACONATOR_ENCODING=plaintext
+    #   BEACONATOR_INTERVAL=15
 
 Unlike the RMM tools, the beacon does NOT call home over the quick tunnel —
 it connects directly over TCP to `$C2Server:$C2Port` from the victim. The
@@ -119,11 +131,12 @@ If your tool still says `[PAYLOAD MISSING]`, go back and re-check Step 2 —
 the menu is a live filesystem check, so it flips to OK the moment the file
 is in the right place with the right name.
 
-Your choice is written to `.env` (`RMM_TOOL=...`), which docker compose
-reads automatically.
+Your choice is written to `.env` (`RMM_TOOL=...`), which Docker Compose
+reads automatically. Existing deployment settings in `.env` are preserved.
 
-### Step 4 — Launch
+### Step 4 — Validate and launch
 
+    bash preflight.sh
     docker compose up -d --build
 
 First run takes a minute or two (base image + cloudflared download).
@@ -141,6 +154,7 @@ You want to see this banner (the URL is new every launch):
       Active RMM:        rustdesk (RustDesk Host, silent)
       Send victims to:   https://<random>.trycloudflare.com/ttx/
       Watch beacons:     docker logs -f ttx-lab
+      Facilitator view:  http://localhost:3000
       ...
     ==================================================
 
@@ -174,8 +188,9 @@ shows up as a `200` line in the docker logs.
 
       docker logs -f ttx-lab
 
-- The facilitator console is on the lure page itself — press `F`
-  (local copy stats, local event log, editable payload)
+- The local facilitator dashboard is at `http://localhost:3000` on the
+  Docker host (server events, module status, CSV export). The lure page's
+  `F` panel shows only that browser tab's copy activity.
 - When the `rmm-start-<tool>` → `<tool>-installed` beacons arrive, the
   machine is in your RMM console — connect and take over
 
@@ -183,7 +198,7 @@ shows up as a `200` line in the docker logs.
 
     ./setup.sh                                     # re-pick the RMM tool (menu)
     docker compose up -d --build                   # launch / apply tool change
-    docker compose restart                          # re-run after swapping a payload file
+    docker compose up -d --force-recreate            # reload changed settings or payload files
     docker compose down && docker compose up -d --build   # new session URL
     docker logs -f ttx-lab                          # watch beacons live
     docker logs ttx-lab | tail -20                 # banner + victim URL
@@ -191,8 +206,7 @@ shows up as a `200` line in the docker logs.
 ## Switching tools mid-course
 
 Re-run the picker, then recreate the container (the tool choice is
-container config, so a plain `restart` won't pick it up — that's why the
-cheat sheet distinguishes `restart` from `down/up`):
+container config, so recreate the container after changing it:
 
     ./setup.sh
     docker compose down && docker compose up -d --build
@@ -230,8 +244,9 @@ you connect peer-to-peer with the machine's **connection ID + permanent
 password**. Both are handled by the dropper:
 
 1. **Password** — the victim-side script sets the permanent unattended
-   password from `$Password` in `ttx/rmm/rustdesk/install.ps1` right after
-   install (default `ttx-lab` — CHANGE ME per deployment). You'll see the
+   password from `RUSTDESK_PASSWORD` in `.env` right after install.
+   The source script's fallback is `ttx-lab`; preflight requires a deployment
+   value. You'll see the
    `rustdesk-password-set` beacon when it's done.
 2. **ID** — the script then reads the machine's connection ID and beacons
    it home. Grab it from the logs:
@@ -256,7 +271,7 @@ Common (all tools):
 Tool-specific extras: `splashtop-wizard-launch`, `splashtop-installed`,
 `rustdesk-password-set`, `rustdesk-id-<ID>`, `rustdesk-installed`,
 `simplebeacon-launch`, `simplebeacon-running`,
-`simplebeacon-unconfigured` (no C2 server IP set in install.ps1),
+`simplebeacon-unconfigured` (no C2 server set in `.env`),
 `<tool>-already-running`, `rmm-download-failed` (payload missing on the
 server), `rmm-installer-fetch-failed` (install.ps1 unreachable),
 `<tool>-notready` (didn't come up within 6 min).
@@ -289,8 +304,8 @@ specific tool.
 5. Place the tool's payload binary and note where to get it in the
    manifest's README line
 
-That's it — the menu, container validation, URL rewriting, and bind-mount
-all pick it up automatically. No core-script edits. Full walkthrough with
+The menu, preflight check, and served-copy step discover the module folder.
+No core-script edits are needed for a module without extra settings. Full walkthrough with
 field-by-field notes and testing steps: **EXTENDING.md**.
 
 ## Victim cleanup (reset a machine for a re-run)
@@ -316,6 +331,11 @@ exits non-zero (reboot the victim and re-run to confirm). See
 - Reused victims: run `cleanup-scripts/cleanup-victim.ps1` first (kills the
   persistence task, uninstalls the RMM agent, clears Public files) — proven
   to produce a working re-run.
+
+## License
+
+Apache-2.0; see [LICENSE](LICENSE). Third-party RMM binaries are supplied
+separately by the operator and retain their own licenses.
 
 ## Authorized use only
 

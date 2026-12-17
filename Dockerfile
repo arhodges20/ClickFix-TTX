@@ -1,7 +1,7 @@
 FROM ubuntu:24.04
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    nginx ca-certificates curl procps \
+    nginx ca-certificates curl procps python3 \
  && rm -rf /var/lib/apt/lists/*
 
 ADD https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 /usr/bin/cloudflared
@@ -12,6 +12,9 @@ COPY nginx.conf /etc/nginx/nginx.conf
 
 COPY ttx /var/www/html/ttx
 RUN chmod +x /var/www/html/ttx/set-url.sh /var/www/html/ttx/select-rmm.sh
+
+COPY facilitator /opt/ttx/facilitator
+COPY LICENSE /opt/ttx/LICENSE
 
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
