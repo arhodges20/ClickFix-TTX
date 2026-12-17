@@ -80,13 +80,18 @@ if (-not $RdExe) {
 # Set the permanent unattended-access password so the operator can connect
 # without anyone clicking "accept" on the victim screen.
 if ($Password) {
-  $PasswordProcess = Start-Process $RdExe -ArgumentList '--password', $Password -WindowStyle Hidden -Wait -PassThru
-  if ($PasswordProcess -and $PasswordProcess.ExitCode -eq 0) {
+  # RustDesk 1.5 can print a failure message but still return exit code 0.
+  # Invoke directly so each password is one argument, then require its
+  # documented success message instead of trusting the process exit code.
+  $PasswordOutput = (& $RdExe --password $Password 2>&1 | Out-String).Trim()
+  $PasswordConfirmed = $PasswordOutput -split "[`r`n]+" |
+                       Where-Object { $_.Trim() -eq 'Done!' } | Select-Object -First 1
+  if ($LASTEXITCODE -eq 0 -and $PasswordConfirmed) {
     Beacon 'rustdesk-password-set'
-    Add-Content $Log "$(Get-Date -f s)  permanent unattended password command succeeded"
+    Add-Content $Log "$(Get-Date -f s)  permanent unattended password confirmed by RustDesk"
   } else {
     Beacon 'rustdesk-password-failed'
-    Add-Content $Log "$(Get-Date -f s)  ERROR: permanent password command failed"
+    Add-Content $Log "$(Get-Date -f s)  ERROR: RustDesk did not confirm the permanent password (check elevation and security settings)"
   }
 }
 

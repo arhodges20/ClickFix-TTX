@@ -40,9 +40,13 @@ docker compose up -d --build
    facilitator address.
 3. On the Docker host, open `http://localhost:3000`. If operating remotely,
    forward the port with `ssh -L 3000:localhost:3000 <user>@<docker-host>`.
-4. Use a resettable Windows test VM and a consenting participant. Confirm the
-   expected stage events in the dashboard. A clipboard copy is not proof that
-   a command ran; the first server-side signal is `stage1-start`.
+4. Use a resettable Windows test VM and a consenting participant. For
+   RustDesk's permanent password command, run the exercise from an elevated
+   Windows PowerShell. Confirm the expected stage events in the dashboard.
+   A clipboard copy is not proof that a command ran; the first server-side
+   signal is `stage1-start`. A `rustdesk-password-set` event means RustDesk
+   confirmed the password command; test an actual connection before relying
+   on it.
 5. Export the CSV for the debrief and run
    `cleanup-scripts/cleanup-victim.ps1` on the test VM. Confirm it reports no
    `[STILL ON]` items. Restore the VM snapshot before another rehearsal.
