@@ -241,6 +241,73 @@ def credentials():
     return creds
 
 
+# ── Editable config variables ──────────────────────────────────────────────
+# Each entry maps an env-var name to a human label and which tool it belongs to.
+_CONFIG_VARS = [
+    {'env': 'RUSTDESK_PASSWORD',    'label': 'RustDesk password',       'tool': 'rustdesk'},
+    {'env': 'SPLASHTOP_DCODE',      'label': 'Splashtop deploy code',   'tool': 'splashtop'},
+    {'env': 'BEACONATOR_SERVER',    'label': 'Beaconator C2 server',    'tool': 'simplebeacon'},
+    {'env': 'BEACONATOR_PORT',      'label': 'Beaconator C2 port',      'tool': 'simplebeacon'},
+    {'env': 'BEACONATOR_ENCODING',  'label': 'Beaconator encoding',     'tool': 'simplebeacon'},
+    {'env': 'BEACONATOR_INTERVAL',  'label': 'Beaconator interval (s)', 'tool': 'simplebeacon'},
+]
+
+
+def get_config():
+    """Return all editable config variables with current values."""
+    return [
+        {'env': v['env'], 'label': v['label'], 'tool': v['tool'],
+         'value': os.getenv(v['env'], '')}
+        for v in _CONFIG_VARS
+    ]
+
+
+def set_config(changes):
+    """Apply config changes: update env vars and rebake served scripts.
+
+    *changes* is a dict of env-var-name → new-value.
+    Returns (success: bool, message: str).
+    """
+    allowed = {v['env'] for v in _CONFIG_VARS}
+    bad = set(changes) - allowed
+    if bad:
+        return False, f'Unknown config keys: {", ".join(sorted(bad))}'
+
+    for key, value in changes.items():
+        os.environ[key] = str(value)
+
+    # Rebake served scripts from source with updated env
+    st = status()
+    tool_id = st.get('tool_id', 'splashtop')
+    with _switch_lock:
+        try:
+            env = {**os.environ, 'RMM_TOOL': tool_id}
+            subprocess.run(
+                ['python3', str(Path(__file__).with_name('prepare.py'))],
+                env=env, check=True, capture_output=True, text=True,
+            )
+            select_script = ROOT / 'select-rmm.sh'
+            subprocess.run(
+                ['bash', str(select_script), tool_id],
+                check=True, capture_output=True, text=True,
+            )
+            current_url_file = ROOT / '.current-url'
+            if current_url_file.exists():
+                url = current_url_file.read_text().strip()
+                set_url_script = ROOT / 'set-url.sh'
+                subprocess.run(
+                    ['bash', str(set_url_script), url],
+                    check=True, capture_output=True, text=True,
+                )
+            _clear_orig_files()
+            if _difficulty != 'normal':
+                _apply_difficulty(_difficulty)
+            return True, 'Configuration updated and scripts rebaked'
+        except subprocess.CalledProcessError as exc:
+            detail = (exc.stderr or exc.stdout or str(exc)).strip()
+            return False, f'Rebake failed: {detail}'
+
+
 def switch_tool(new_tool_id):
     """Switch the active RMM module at runtime.
 
@@ -332,6 +399,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send(json.dumps(credentials()).encode(), 'application/json')
         elif route == '/api/difficulty':
             self.send(json.dumps({'mode': _difficulty}).encode(), 'application/json')
+        elif route == '/api/config':
+            self.send(json.dumps(get_config()).encode(), 'application/json')
         elif route == '/api/export.csv':
             output = StringIO()
             writer = csv.DictWriter(output, fieldnames=['time', 'host', 'user', 'stage'])
@@ -356,6 +425,19 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(json.dumps({'ok': False, 'error': 'Missing "tool" field'}).encode(), 'application/json')
                 return
             ok, message = switch_tool(tool_id)
+            self.send(json.dumps({'ok': ok, 'error': '' if ok else message, 'message': message}).encode(), 'application/json')
+        elif route == '/api/config':
+            length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(length) if length else b'{}'
+            try:
+                data = json.loads(body)
+            except (json.JSONDecodeError, ValueError):
+                self.send(json.dumps({'ok': False, 'error': 'Invalid JSON'}).encode(), 'application/json')
+                return
+            if not isinstance(data, dict):
+                self.send(json.dumps({'ok': False, 'error': 'Expected object of env-var changes'}).encode(), 'application/json')
+                return
+            ok, message = set_config(data)
             self.send(json.dumps({'ok': ok, 'error': '' if ok else message, 'message': message}).encode(), 'application/json')
         elif route == '/api/difficulty':
             length = int(self.headers.get('Content-Length', 0))
