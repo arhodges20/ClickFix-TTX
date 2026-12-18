@@ -1,4 +1,4 @@
-# ClickFix TTX lab
+# ClickFix TTX Lab
 
 <p align="center">
   <img src="mascot.png" alt="ClickFix TTX mascot" width="300">
