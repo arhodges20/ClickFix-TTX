@@ -750,17 +750,30 @@ document.getElementById('facReset').addEventListener('click', () => {
 
 /* ------------------------------------------------------------------ */
 /* RMM module switcher (talks to the facilitator API on localhost:3000) */
+/* Only initialised when the console is opened — avoids Chrome's       */
+/* Private Network Access prompt for participants via the tunnel.       */
 /* ------------------------------------------------------------------ */
-const FAC_API = 'http://localhost:3000';
 const facRmm = document.getElementById('facRmm');
 const facRmmMsg = document.getElementById('facRmmMsg');
 let facCurrentTool = '';
+let facApiLoaded = false;
+
+function facApi() {
+  return 'http://' + location.hostname + ':3000';
+}
+
+function lazyLoadFacApi(){
+  if (facApiLoaded) return;
+  facApiLoaded = true;
+  loadRmmTools();
+}
 
 async function loadRmmTools(){
+  const api = facApi();
   try {
     const [toolsRes, statusRes] = await Promise.all([
-      fetch(FAC_API + '/api/tools'),
-      fetch(FAC_API + '/api/status'),
+      fetch(api + '/api/tools'),
+      fetch(api + '/api/status'),
     ]);
     if (!toolsRes.ok) throw new Error('API unavailable');
     const tools = await toolsRes.json();
@@ -780,13 +793,14 @@ async function loadRmmTools(){
 }
 
 document.getElementById('facRmmSwitch').addEventListener('click', async () => {
+  const api = facApi();
   const toolId = facRmm.value;
   if (!toolId) return;
   if (toolId === facCurrentTool) { facRmmMsg.textContent = 'Already active.'; return; }
   facRmmMsg.textContent = 'Switching…';
   document.getElementById('facRmmSwitch').disabled = true;
   try {
-    const res = await fetch(FAC_API + '/api/switch-rmm', {
+    const res = await fetch(api + '/api/switch-rmm', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({tool: toolId}),
@@ -806,13 +820,6 @@ document.getElementById('facRmmSwitch').addEventListener('click', async () => {
   }
   document.getElementById('facRmmSwitch').disabled = false;
 });
-
-let facApiLoaded = false;
-function lazyLoadFacApi(){
-  if (facApiLoaded) return;
-  facApiLoaded = true;
-  loadRmmTools();
-}
 
 /* boot */
 log('info', 'Console ready — the device is armed. Any click copies the payload.');
