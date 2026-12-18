@@ -3,30 +3,427 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TTX facilitator</title>
+<title>TTX Facilitator</title>
 <style>
-:root{font-family:system-ui,sans-serif;color:#e6edf5;background:#101722}*{box-sizing:border-box}body{margin:0}header,main{max-width:1100px;margin:auto;padding:22px}header{border-bottom:1px solid #334050}h1{margin:0 0 6px;font-size:26px}p{color:#aab9c9}a{color:#86bdff}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.card,.panel{background:#1b2735;border:1px solid #354559;border-radius:10px;padding:16px}.label{font-size:12px;color:#aab9c9;text-transform:uppercase;letter-spacing:.08em}.value{margin-top:8px;font-weight:600;overflow-wrap:anywhere}.panel{margin-top:18px}h2{margin:0 0 12px;font-size:18px}select{background:#294767;color:#fff;border:1px solid #6586aa;border-radius:6px;padding:8px}button{border:1px solid #6586aa;background:#294767;color:#fff;border-radius:6px;padding:8px 12px;cursor:pointer}.bar{display:flex;align-items:center;justify-content:space-between;gap:16px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid #354559;vertical-align:top}th{font-size:12px;color:#aab9c9}td{font-family:ui-monospace,monospace;font-size:13px}.scroll{overflow:auto;max-height:55vh}.empty{padding:18px;color:#aab9c9}#error{color:#ffb29f}small{color:#aab9c9}
+/* ── Reset & foundations ─────────────────────────────────────────── */
+:root {
+  --bg:        #0b0e14;
+  --surface:   #131720;
+  --surface-2: #181d28;
+  --border:    #1f2737;
+  --border-hi: #2a3348;
+  --text:      #d4dce8;
+  --text-dim:  #6b7a90;
+  --text-muted:#4a5568;
+  --accent:    #3b82f6;
+  --accent-soft:rgba(59,130,246,.1);
+  --accent-border:rgba(59,130,246,.25);
+  --green:     #22c55e;
+  --green-soft:rgba(34,197,94,.1);
+  --green-border:rgba(34,197,94,.25);
+  --amber:     #f59e0b;
+  --amber-soft:rgba(245,158,11,.1);
+  --red:       #ef4444;
+  --red-soft:  rgba(239,68,68,.1);
+  --mono:      'SF Mono', ui-monospace, 'Cascadia Code', 'Fira Code', Menlo, monospace;
+  --sans:      -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --radius:    8px;
+  --radius-lg: 12px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }
+html { height: 100% }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Layout ──────────────────────────────────────────────────────── */
+.shell { max-width: 1200px; margin: 0 auto; padding: 0 24px }
+
+/* ── Top bar ─────────────────────────────────────────────────────── */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(11,14,20,.82);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 56px;
+}
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 600; font-size: 15px; letter-spacing: -.01em;
+}
+.brand-icon {
+  width: 30px; height: 30px; border-radius: 7px;
+  background: linear-gradient(135deg, var(--accent), #6366f1);
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.brand-icon svg { width: 16px; height: 16px }
+.topbar-meta {
+  display: flex; align-items: center; gap: 16px;
+  font: 400 12px var(--mono); color: var(--text-dim);
+}
+.pulse {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+  box-shadow: 0 0 0 0 rgba(34,197,94,.5);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,.4) }
+  50% { box-shadow: 0 0 0 6px rgba(34,197,94,0) }
+}
+
+/* ── Stat cards ──────────────────────────────────────────────────── */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 24px }
+@media (max-width: 800px) { .stats { grid-template-columns: repeat(2, 1fr) } }
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  display: flex; flex-direction: column; gap: 8px;
+  transition: border-color .15s;
+}
+.stat:hover { border-color: var(--border-hi) }
+.stat-label {
+  font-size: 11px; font-weight: 500; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--text-dim);
+}
+.stat-value {
+  font-size: 18px; font-weight: 600; letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.stat-value.mono { font: 600 14px var(--mono); color: var(--text) }
+
+/* ── Sections ────────────────────────────────────────────────────── */
+.section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  margin-top: 16px;
+  overflow: hidden;
+}
+.section-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.section-title {
+  font-size: 14px; font-weight: 600; letter-spacing: -.01em;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-title .icon {
+  width: 20px; height: 20px; border-radius: 5px;
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.section-title .icon svg { width: 12px; height: 12px }
+.icon-blue  { background: var(--accent-soft); color: var(--accent) }
+.icon-green { background: var(--green-soft); color: var(--green) }
+.icon-amber { background: var(--amber-soft); color: var(--amber) }
+.section-body { padding: 16px 20px }
+.section-body p { font-size: 13px; color: var(--text-dim); line-height: 1.6 }
+
+/* ── RMM switcher ────────────────────────────────────────────────── */
+.switch-row {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 14px;
+}
+.switch-row select {
+  flex: 1;
+  appearance: none;
+  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7a90' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 36px 9px 12px;
+  font: 400 13px var(--mono);
+  cursor: pointer;
+  transition: border-color .15s;
+  outline: none;
+}
+.switch-row select:hover { border-color: var(--border-hi) }
+.switch-row select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft) }
+.switch-msg {
+  margin-top: 10px;
+  font: 400 12px var(--mono);
+  color: var(--text-dim);
+  min-height: 18px;
+}
+.switch-msg.ok { color: var(--green) }
+.switch-msg.err { color: var(--red) }
+
+/* ── Buttons ─────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px;
+  font: 500 13px var(--sans);
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all .15s;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: .5; cursor: not-allowed }
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) { background: #2563eb }
+.btn-secondary {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text);
+}
+.btn-secondary:hover:not(:disabled) { border-color: var(--border-hi); color: #fff }
+
+/* ── Tables ──────────────────────────────────────────────────────── */
+.tbl-wrap { overflow-x: auto; max-height: 55vh; overflow-y: auto }
+table { width: 100%; border-collapse: collapse }
+thead { position: sticky; top: 0; z-index: 1 }
+th {
+  background: var(--surface-2);
+  font: 500 11px var(--sans);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--text-dim);
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+th:first-child { border-radius: var(--radius) 0 0 0 }
+th:last-child  { border-radius: 0 var(--radius) 0 0 }
+td {
+  padding: 10px 14px;
+  font: 400 12.5px var(--mono);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+tr:last-child td { border-bottom: none }
+tbody tr { transition: background .1s }
+tbody tr:hover { background: rgba(255,255,255,.02) }
+
+/* Status chips in progress table */
+.chip {
+  display: inline-block;
+  font: 500 11px var(--mono);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.chip-ok     { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border) }
+.chip-wait   { background: var(--surface-2); color: var(--text-dim); border: 1px solid var(--border) }
+.chip-warn   { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(245,158,11,.25) }
+.chip-bad    { background: var(--red-soft); color: var(--red); border: 1px solid rgba(239,68,68,.25) }
+
+.empty-state {
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.empty-state svg { margin-bottom: 8px; opacity: .4 }
+
+/* ── Filter bar ──────────────────────────────────────────────────── */
+.filter-bar {
+  display: flex; align-items: center; gap: 10px;
+}
+.filter-bar select {
+  appearance: none;
+  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7a90' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 7px 32px 7px 10px;
+  font: 400 12px var(--mono);
+  cursor: pointer;
+  outline: none;
+  transition: border-color .15s;
+}
+.filter-bar select:focus { border-color: var(--accent) }
+
+/* ── Info callout ────────────────────────────────────────────────── */
+.callout {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+.callout code {
+  background: rgba(255,255,255,.06);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font: 400 11.5px var(--mono);
+  color: var(--text);
+}
+
+/* ── Error ───────────────────────────────────────────────────────── */
+#error { color: var(--red); font: 400 12px var(--mono); min-height: 0; padding: 0 20px }
+#error:empty { display: none }
+#error:not(:empty) { padding: 10px 20px 0 }
+
+/* ── Footer ──────────────────────────────────────────────────────── */
+.footer {
+  padding: 24px 0 32px;
+  text-align: center;
+  font: 400 11px var(--mono);
+  color: var(--text-muted);
+}
 </style>
 </head>
 <body>
-<header><h1>TTX facilitator</h1><p>Local session view · refreshes every 3 seconds</p></header>
-<main>
-<div class="cards">
-  <div class="card"><div class="label">Active module</div><div class="value" id="tool">Loading…</div></div>
-  <div class="card"><div class="label">Payload</div><div class="value" id="payload">Loading…</div></div>
-  <div class="card"><div class="label">Participant URL</div><div class="value" id="url">Loading…</div></div>
-  <div class="card"><div class="label">Machines seen</div><div class="value" id="machines">0</div></div>
+
+<!-- ── Top bar ───────────────────────────────────────────────────── -->
+<nav class="topbar">
+  <div class="shell topbar-inner">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+      TTX Facilitator
+    </div>
+    <div class="topbar-meta">
+      <span class="pulse"></span>
+      <span>Live · refreshes every 3s</span>
+    </div>
+  </div>
+</nav>
+
+<div class="shell">
+
+  <!-- ── Stat cards ─────────────────────────────────────────────── -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Active module</div>
+      <div class="stat-value" id="tool">Loading…</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Payload</div>
+      <div class="stat-value" id="payload">Loading…</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Participant URL</div>
+      <div class="stat-value mono" id="url">Loading…</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Machines seen</div>
+      <div class="stat-value" id="machines">0</div>
+    </div>
+  </div>
+
+  <!-- ── RMM Switcher ───────────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">
+        <span class="icon icon-blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 21v-7m0 0V5a2 2 0 012-2h5l2 3h5a2 2 0 012 2v5M4 14h7m3 0h6"/>
+            <path d="M15 19l2 2 4-4"/>
+          </svg>
+        </span>
+        RMM Module
+      </div>
+    </div>
+    <div class="section-body">
+      <p>Select which remote-access tool victims receive. Switching takes effect immediately — the next payload download uses the new module.</p>
+      <div class="switch-row">
+        <select id="rmmSelect"><option value="">Loading tools…</option></select>
+        <button class="btn btn-primary" id="rmmSwitch">Switch module</button>
+      </div>
+      <div class="switch-msg" id="rmmMsg"></div>
+    </div>
+  </div>
+
+  <!-- ── Machine progress ───────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">
+        <span class="icon icon-green">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2"/>
+            <path d="M8 21h8m-4-4v4"/>
+          </svg>
+        </span>
+        Machine Progress
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>Machine</th><th>Stage 1</th><th>Module</th><th>Password</th><th>ID Report</th>
+        </tr></thead>
+        <tbody id="progressRows"></tbody>
+      </table>
+    </div>
+    <div id="progressEmpty" class="empty-state">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+      <div>No machines have reported in yet</div>
+    </div>
+  </div>
+
+  <!-- ── Event timeline ─────────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">
+        <span class="icon icon-amber">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+          </svg>
+        </span>
+        Event Timeline
+      </div>
+      <div class="filter-bar">
+        <select id="machineFilter"><option value="">All machines</option></select>
+        <a href="/api/export.csv"><button class="btn btn-secondary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>
+          </svg>
+          Export CSV
+        </button></a>
+      </div>
+    </div>
+    <p id="error"></p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Time</th><th>Machine</th><th>User</th><th>Stage</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div id="empty" class="empty-state">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      <div>Waiting for beacon events</div>
+    </div>
+  </div>
+
+  <!-- ── Info callout ───────────────────────────────────────────── -->
+  <div class="section" style="border: none; background: transparent; margin-top: 12px">
+    <div class="callout">
+      A browser clipboard copy is local to that participant and does not prove execution.
+      A <code>stage1-start</code> event means the first script ran and reached the server.
+      Installer events report subsequent steps but do not prove remote console access.
+      Progress beacons are requests to <code>/beacon</code> recorded by nginx (endpoint returns 404 by design).
+    </div>
+  </div>
+
+  <div class="footer">ClickFix TTX · Facilitator Dashboard</div>
 </div>
-<section class="panel"><h2>Switch RMM module</h2><p>Change which remote-access tool the victim install deploys. The switch takes effect immediately — the next victim payload download will use the new module.</p><div class="bar"><select id="rmmSelect"><option value="">Loading tools…</option></select> <button id="rmmSwitch">Switch</button></div><div id="rmmMsg" style="margin-top:8px;font-size:13px;min-height:18px"></div></section>
-<section class="panel"><h2>What these events mean</h2><p>A browser clipboard copy is local to that participant and does not prove execution. A <code>stage1-start</code> event shows that the first script ran and reached the server. Installer events report subsequent steps; they do not prove remote console access.</p><small>Progress beacons are requests to /beacon recorded by nginx. The endpoint intentionally returns 404.</small></section>
-<section class="panel"><h2>Machine progress</h2><div class="scroll"><table><thead><tr><th>Machine</th><th>First stage</th><th>Module</th><th>Password command</th><th>ID report</th></tr></thead><tbody id="progressRows"></tbody></table><div id="progressEmpty" class="empty">Waiting for machines.</div></div></section>
-<section class="panel"><div class="bar"><h2>Event timeline</h2><div><label for="machineFilter">Machine </label><select id="machineFilter"><option value="">All machines</option></select> <a href="/api/export.csv"><button>Export CSV</button></a></div></div><p id="error"></p><div class="scroll"><table><thead><tr><th>Time</th><th>Machine</th><th>User</th><th>Stage</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty">Waiting for events.</div></div></section>
-</main>
+
 <script>
 const byId = id => document.getElementById(id);
 let currentToolId = '';
 
-/* ---- RMM tool switcher ---- */
+/* ── RMM tool switcher ────────────────────────────────────────── */
 async function loadTools(){
   try {
     const res = await fetch('/api/tools');
@@ -35,8 +432,8 @@ async function loadTools(){
     const sel = byId('rmmSelect');
     sel.replaceChildren();
     for (const t of tools) {
-      const opt = new Option(t.name + (t.payload_present ? '' : ' (no payload)'), t.id);
-      sel.append(opt);
+      const label = t.name + (t.payload_present ? '' : '  ⚠ no payload');
+      sel.append(new Option(label, t.id));
     }
     if (currentToolId) sel.value = currentToolId;
   } catch(_){}
@@ -47,7 +444,12 @@ byId('rmmSwitch').addEventListener('click', async () => {
   const toolId = sel.value;
   const msg = byId('rmmMsg');
   if (!toolId) return;
-  if (toolId === currentToolId) { msg.textContent = 'Already active.'; return; }
+  if (toolId === currentToolId) {
+    msg.className = 'switch-msg';
+    msg.textContent = 'Already active.';
+    return;
+  }
+  msg.className = 'switch-msg';
   msg.textContent = 'Switching…';
   byId('rmmSwitch').disabled = true;
   try {
@@ -56,66 +458,133 @@ byId('rmmSwitch').addEventListener('click', async () => {
       body: JSON.stringify({tool: toolId}),
     });
     const data = await res.json();
-    msg.textContent = data.ok ? '✓ ' + data.message : '✗ ' + data.error;
-    if (data.ok) { currentToolId = toolId; refresh(); }
-  } catch(e) { msg.textContent = '✗ ' + e.message; }
+    if (data.ok) {
+      msg.className = 'switch-msg ok';
+      msg.textContent = '✓ ' + data.message;
+      currentToolId = toolId;
+      refresh();
+    } else {
+      msg.className = 'switch-msg err';
+      msg.textContent = data.error;
+    }
+  } catch(e) {
+    msg.className = 'switch-msg err';
+    msg.textContent = e.message;
+  }
   byId('rmmSwitch').disabled = false;
 });
 
 loadTools();
 
+/* ── Chip helper ──────────────────────────────────────────────── */
+function chip(text, type) {
+  const span = document.createElement('span');
+  span.className = 'chip chip-' + type;
+  span.textContent = text;
+  return span;
+}
+
+/* ── Main refresh loop ────────────────────────────────────────── */
 async function refresh(){
-  try{
-    const [statusResponse,eventsResponse]=await Promise.all([fetch('/api/status'),fetch('/api/events')]);
-    if(!statusResponse.ok||!eventsResponse.ok) throw new Error('Dashboard API unavailable');
-    const status=await statusResponse.json(), events=await eventsResponse.json();
-    byId('tool').textContent=status.tool;
+  try {
+    const [statusResponse, eventsResponse] = await Promise.all([
+      fetch('/api/status'), fetch('/api/events')
+    ]);
+    if (!statusResponse.ok || !eventsResponse.ok) throw new Error('Dashboard API unavailable');
+    const status = await statusResponse.json();
+    const events = await eventsResponse.json();
+
+    byId('tool').textContent = status.tool;
     currentToolId = status.tool_id;
     byId('rmmSelect').value = currentToolId;
-    byId('payload').textContent=status.payload_ready?'Present':'Missing';
-    byId('url').textContent=status.url||'Starting…';
-    const machines=new Map();
-    for(const event of events){
-      if(!event.host) continue;
-      if(!machines.has(event.host)) machines.set(event.host,{stage:false,module:'Waiting',password:'—',id:false});
-      const progress=machines.get(event.host), stage=event.stage;
-      if(stage==='stage1-start') progress.stage=true;
-      if(stage.endsWith('-installed')) progress.module='Installed reported';
-      if(stage.endsWith('-notready')||stage.endsWith('-download-failed')) progress.module='Check event log';
-      if(stage==='rustdesk-password-set') progress.password='Confirmed';
-      if(stage==='rustdesk-password-unverified') progress.password='Needs connection check';
-      if(stage==='rustdesk-password-failed') progress.password='Failed';
-      if(stage.startsWith('rustdesk-id-')&&stage!=='rustdesk-id-unknown') progress.id=true;
+    byId('payload').textContent = status.payload_ready ? 'Present' : 'Missing';
+    byId('url').textContent = status.url || 'Starting…';
+
+    /* ── Machine progress ──────────────────────────────────────── */
+    const machines = new Map();
+    for (const event of events) {
+      if (!event.host) continue;
+      if (!machines.has(event.host))
+        machines.set(event.host, { stage:false, module:'Waiting', password:'—', id:false });
+      const progress = machines.get(event.host);
+      const stage = event.stage;
+      if (stage === 'stage1-start') progress.stage = true;
+      if (stage.endsWith('-installed')) progress.module = 'Installed';
+      if (stage.endsWith('-notready') || stage.endsWith('-download-failed')) progress.module = 'Check log';
+      if (stage === 'rustdesk-password-set') progress.password = 'Confirmed';
+      if (stage === 'rustdesk-password-unverified') progress.password = 'Needs check';
+      if (stage === 'rustdesk-password-failed') progress.password = 'Failed';
+      if (stage.startsWith('rustdesk-id-') && stage !== 'rustdesk-id-unknown') progress.id = true;
     }
-    byId('machines').textContent=machines.size;
-    const progressRows=byId('progressRows'); progressRows.replaceChildren();
-    for(const [host,progress] of [...machines].sort((a,b)=>a[0].localeCompare(b[0]))){
-      const tr=document.createElement('tr');
-      for(const value of [host,progress.stage?'Reached':'—',progress.module,progress.password,progress.id?'Reported':'—']){
-        const td=document.createElement('td'); td.textContent=value; tr.append(td);
-      }
+
+    byId('machines').textContent = machines.size;
+    const progressRows = byId('progressRows');
+    progressRows.replaceChildren();
+
+    for (const [host, p] of [...machines].sort((a,b) => a[0].localeCompare(b[0]))) {
+      const tr = document.createElement('tr');
+
+      const tdHost = document.createElement('td');
+      tdHost.textContent = host;
+      tr.append(tdHost);
+
+      const tdStage = document.createElement('td');
+      tdStage.append(p.stage ? chip('Reached', 'ok') : chip('—', 'wait'));
+      tr.append(tdStage);
+
+      const tdMod = document.createElement('td');
+      if (p.module === 'Installed') tdMod.append(chip('Installed', 'ok'));
+      else if (p.module === 'Check log') tdMod.append(chip('Check log', 'warn'));
+      else tdMod.append(chip('Waiting', 'wait'));
+      tr.append(tdMod);
+
+      const tdPw = document.createElement('td');
+      if (p.password === 'Confirmed') tdPw.append(chip('Confirmed', 'ok'));
+      else if (p.password === 'Needs check') tdPw.append(chip('Needs check', 'warn'));
+      else if (p.password === 'Failed') tdPw.append(chip('Failed', 'bad'));
+      else tdPw.append(chip('—', 'wait'));
+      tr.append(tdPw);
+
+      const tdId = document.createElement('td');
+      tdId.append(p.id ? chip('Reported', 'ok') : chip('—', 'wait'));
+      tr.append(tdId);
+
       progressRows.append(tr);
     }
-    byId('progressEmpty').hidden=machines.size>0;
-    const filter=byId('machineFilter'), selected=filter.value;
-    const hosts=[...new Set(events.map(e=>e.host).filter(Boolean))].sort();
-    filter.replaceChildren(new Option('All machines',''),...hosts.map(host=>new Option(host,host)));
-    filter.value=hosts.includes(selected)?selected:'';
-    const visible=events.filter(event=>!filter.value||event.host===filter.value);
-    const rows=byId('rows'); rows.replaceChildren();
-    for(const event of visible.slice(-250).reverse()){
-      const tr=document.createElement('tr');
-      for(const value of [event.time,event.host,event.user,event.stage]){
-        const td=document.createElement('td'); td.textContent=value||'—'; tr.append(td);
+    byId('progressEmpty').hidden = machines.size > 0;
+
+    /* ── Event timeline ────────────────────────────────────────── */
+    const filter = byId('machineFilter'), selected = filter.value;
+    const hosts = [...new Set(events.map(e => e.host).filter(Boolean))].sort();
+    filter.replaceChildren(
+      new Option('All machines', ''),
+      ...hosts.map(h => new Option(h, h))
+    );
+    filter.value = hosts.includes(selected) ? selected : '';
+
+    const visible = events.filter(e => !filter.value || e.host === filter.value);
+    const rows = byId('rows');
+    rows.replaceChildren();
+
+    for (const event of visible.slice(-250).reverse()) {
+      const tr = document.createElement('tr');
+      for (const value of [event.time, event.host, event.user, event.stage]) {
+        const td = document.createElement('td');
+        td.textContent = value || '—';
+        tr.append(td);
       }
       rows.append(tr);
     }
-    byId('empty').hidden=visible.length>0;
-    byId('error').textContent='';
-  }catch(error){byId('error').textContent=error.message;}
+    byId('empty').hidden = visible.length > 0;
+    byId('error').textContent = '';
+  } catch(error) {
+    byId('error').textContent = error.message;
+  }
 }
-byId('machineFilter').addEventListener('change',refresh);
-refresh(); setInterval(refresh,3000);
+
+byId('machineFilter').addEventListener('change', refresh);
+refresh();
+setInterval(refresh, 3000);
 </script>
 </body>
 </html>
