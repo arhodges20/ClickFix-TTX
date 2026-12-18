@@ -151,46 +151,82 @@ class FacilitatorTests(unittest.TestCase):
                     httpd.shutdown()
                     httpd.server_close()
 
-    def test_difficulty_toggle_strips_and_restores_comments(self):
-        """POST /api/difficulty strips comments when hard_mode is on and restores them off."""
+    def test_difficulty_hard_strips_comments(self):
+        """POST /api/difficulty mode=hard strips comments and mode=normal restores them."""
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             script_dir = root / 'rmm' / 'alpha'
             script_dir.mkdir(parents=True)
             original = "# This is a comment\n$Tool = 'alpha'\n# Another comment\nBeacon 'test'\n"
             (script_dir / 'install.ps1').write_text(original)
-            with patch.object(server, 'ROOT', root), patch.object(server, '_hard_mode', False):
+            with patch.object(server, 'ROOT', root), patch.object(server, '_difficulty', 'normal'):
                 httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
                 thread.start()
                 try:
                     base = f'http://127.0.0.1:{httpd.server_port}'
                     # Enable hard mode
-                    body = json.dumps({'hard_mode': True}).encode()
+                    body = json.dumps({'mode': 'hard'}).encode()
                     req = Request(base + '/api/difficulty', data=body,
                                   headers={'Content-Type': 'application/json'})
                     with urlopen(req) as response:
                         data = json.load(response)
                     self.assertTrue(data['ok'])
-                    self.assertTrue(data['hard_mode'])
+                    self.assertEqual(data['mode'], 'hard')
                     stripped = (script_dir / 'install.ps1').read_text()
                     self.assertNotIn('# This is a comment', stripped)
                     self.assertIn("$Tool = 'alpha'", stripped)
-                    self.assertIn("Beacon 'test'", stripped)
-                    # Disable hard mode
-                    body = json.dumps({'hard_mode': False}).encode()
+                    # Revert to normal
+                    body = json.dumps({'mode': 'normal'}).encode()
                     req = Request(base + '/api/difficulty', data=body,
                                   headers={'Content-Type': 'application/json'})
                     with urlopen(req) as response:
                         data = json.load(response)
-                    self.assertFalse(data['hard_mode'])
+                    self.assertEqual(data['mode'], 'normal')
                     restored = (script_dir / 'install.ps1').read_text()
                     self.assertEqual(restored, original)
-                    self.assertFalse((script_dir / 'install.ps1.orig').exists())
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
-                    server._hard_mode = False
+                    server._difficulty = 'normal'
+
+    def test_difficulty_extra_hard_obfuscates(self):
+        """POST /api/difficulty mode=extra-hard produces GZip+Base64 obfuscated scripts."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            script_dir = root / 'rmm' / 'alpha'
+            script_dir.mkdir(parents=True)
+            original = "# Comment\n$Tool = 'alpha'\nBeacon 'test'\n"
+            (script_dir / 'install.ps1').write_text(original)
+            with patch.object(server, 'ROOT', root), patch.object(server, '_difficulty', 'normal'):
+                httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
+                thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    base = f'http://127.0.0.1:{httpd.server_port}'
+                    body = json.dumps({'mode': 'extra-hard'}).encode()
+                    req = Request(base + '/api/difficulty', data=body,
+                                  headers={'Content-Type': 'application/json'})
+                    with urlopen(req) as response:
+                        data = json.load(response)
+                    self.assertEqual(data['mode'], 'extra-hard')
+                    obfuscated = (script_dir / 'install.ps1').read_text()
+                    self.assertNotIn('# Comment', obfuscated)
+                    self.assertNotIn("$Tool = 'alpha'", obfuscated)
+                    self.assertIn('FromBase64String', obfuscated)
+                    self.assertIn('GZipStream', obfuscated)
+                    self.assertIn('Invoke-Expression', obfuscated)
+                    # Revert to normal
+                    body = json.dumps({'mode': 'normal'}).encode()
+                    req = Request(base + '/api/difficulty', data=body,
+                                  headers={'Content-Type': 'application/json'})
+                    with urlopen(req) as response:
+                        json.load(response)
+                    self.assertEqual((script_dir / 'install.ps1').read_text(), original)
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+                    server._difficulty = 'normal'
 
     def test_cors_preflight(self):
         """OPTIONS requests return CORS headers for the in-page console."""

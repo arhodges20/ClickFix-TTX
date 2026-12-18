@@ -332,43 +332,26 @@ tr:hover .id-cell .copy-id { opacity: 1 }
 .chip-ready { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border) }
 .icon-purple { background: rgba(168,85,247,.1); color: #a855f7 }
 
-/* ── Toggle switch ──────────────────────────────────────────────── */
-.toggle {
-  position: relative;
-  display: inline-block;
-  width: 40px; height: 22px;
-  flex-shrink: 0;
-}
-.toggle input { opacity: 0; width: 0; height: 0; position: absolute }
-.toggle-slider {
-  position: absolute; cursor: pointer; inset: 0;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  transition: all .2s;
-}
-.toggle-slider::before {
-  content: '';
-  position: absolute;
-  height: 16px; width: 16px;
-  left: 2px; bottom: 2px;
-  background: var(--text-dim);
-  border-radius: 50%;
-  transition: all .2s;
-}
-.toggle input:checked + .toggle-slider {
-  background: var(--amber);
-  border-color: var(--amber);
-}
-.toggle input:checked + .toggle-slider::before {
-  transform: translateX(18px);
-  background: #fff;
-}
+/* ── Settings row ───────────────────────────────────────────────── */
 .setting-row {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
 }
 .setting-label { font: 600 13px var(--sans); color: var(--text) }
 .setting-desc { font: 400 12px var(--sans); color: var(--text-dim); margin-top: 2px }
+.setting-row select {
+  appearance: none;
+  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7a90' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 7px 32px 7px 12px;
+  font: 400 12px var(--mono);
+  cursor: pointer;
+  outline: none;
+  transition: border-color .15s;
+  flex-shrink: 0;
+}
+.setting-row select:focus { border-color: var(--accent) }
 
 /* ── Error ───────────────────────────────────────────────────────── */
 #error { color: var(--red); font: 400 12px var(--mono); min-height: 0; padding: 0 20px }
@@ -418,7 +401,12 @@ tr:hover .id-cell .copy-id { opacity: 1 }
     </div>
     <div class="stat">
       <div class="stat-label">Participant URL</div>
-      <div class="stat-value mono" id="url">Loading…</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="stat-value mono" id="url" style="flex:1">Loading…</div>
+        <button class="cred-copy" id="urlCopy" title="Copy URL" style="flex-shrink:0">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        </button>
+      </div>
     </div>
     <div class="stat">
       <div class="stat-label">Machines seen</div>
@@ -439,13 +427,14 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       </div>
       <div class="setting-row">
         <div>
-          <div class="setting-label">Hard Mode</div>
-          <div class="setting-desc">Strip comments from dropped scripts to increase analysis difficulty</div>
+          <div class="setting-label">Script Difficulty</div>
+          <div class="setting-desc">Control how readable dropped scripts are for blue-team analysis</div>
         </div>
-        <label class="toggle">
-          <input type="checkbox" id="hardMode">
-          <span class="toggle-slider"></span>
-        </label>
+        <select id="difficulty">
+          <option value="normal">Normal</option>
+          <option value="hard">Hard — no comments</option>
+          <option value="extra-hard">Extra Hard — obfuscated</option>
+        </select>
       </div>
     </div>
   </div>
@@ -633,36 +622,54 @@ byId('rmmSwitch').addEventListener('click', async () => {
 
 loadTools();
 
-/* ── Difficulty toggle ───────────────────────────────────────── */
-const hardToggle = byId('hardMode');
+/* ── Difficulty selector ──────────────────────────────────────── */
+const diffSelect = byId('difficulty');
+let currentDifficulty = 'normal';
 
 async function loadDifficulty() {
   try {
     const res = await fetch('/api/difficulty');
     if (!res.ok) return;
     const data = await res.json();
-    hardToggle.checked = data.hard_mode;
+    currentDifficulty = data.mode;
+    diffSelect.value = data.mode;
   } catch(_){}
 }
 
-hardToggle.addEventListener('change', async () => {
-  const want = hardToggle.checked;
-  hardToggle.disabled = true;
+diffSelect.addEventListener('change', async () => {
+  const want = diffSelect.value;
+  const prev = currentDifficulty;
+  diffSelect.disabled = true;
   try {
     const res = await fetch('/api/difficulty', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({hard_mode: want}),
+      body: JSON.stringify({mode: want}),
     });
     const data = await res.json();
-    if (data.ok) hardToggle.checked = data.hard_mode;
-    else hardToggle.checked = !want;
+    if (data.ok) { currentDifficulty = data.mode; diffSelect.value = data.mode; }
+    else diffSelect.value = prev;
   } catch(_) {
-    hardToggle.checked = !want;
+    diffSelect.value = prev;
   }
-  hardToggle.disabled = false;
+  diffSelect.disabled = false;
 });
 
 loadDifficulty();
+
+/* ── URL copy button ─────────────────────────────────────────── */
+byId('urlCopy').addEventListener('click', () => {
+  const url = byId('url').textContent;
+  if (!url || url === 'Loading…' || url === 'Starting…') return;
+  const btn = byId('urlCopy');
+  navigator.clipboard.writeText(url).then(() => {
+    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>';
+    btn.style.color = 'var(--green)';
+    setTimeout(() => {
+      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+      btn.style.color = '';
+    }, 1500);
+  });
+});
 
 /* ── Credentials (masked values with reveal toggle) ───────────── */
 const credContainer = byId('credentialsContainer');
