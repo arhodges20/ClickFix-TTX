@@ -8,3 +8,8 @@ ttx/rmm/*/*.exe
 # session state
 ttx/.current-url
 ttx/.active-rmm
+
+# Python check artifacts
+__pycache__/
+*.pyc
+.env.tmp

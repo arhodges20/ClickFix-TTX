@@ -1,0 +1,1201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClickFix TTX · Facilitator</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+/* ── Reset & foundations ─────────────────────────────────────────── */
+:root {
+  --bg:        #0b0e14;
+  --surface:   #131720;
+  --surface-2: #181d28;
+  --border:    #1f2737;
+  --border-hi: #2a3348;
+  --text:      #d4dce8;
+  --text-dim:  #6b7a90;
+  --text-muted:#4a5568;
+  --accent:    #3b82f6;
+  --accent-soft:rgba(59,130,246,.1);
+  --accent-border:rgba(59,130,246,.25);
+  --green:     #22c55e;
+  --green-soft:rgba(34,197,94,.1);
+  --green-border:rgba(34,197,94,.25);
+  --amber:     #f59e0b;
+  --amber-soft:rgba(245,158,11,.1);
+  --red:       #ef4444;
+  --red-soft:  rgba(239,68,68,.1);
+  --mono:      'SF Mono', ui-monospace, 'Cascadia Code', 'Fira Code', Menlo, monospace;
+  --sans:      -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --radius:    8px;
+  --radius-lg: 12px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0 }
+html { height: 100% }
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  min-height: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Layout ──────────────────────────────────────────────────────── */
+.shell { max-width: 1200px; margin: 0 auto; padding: 0 24px }
+
+/* ── Top bar ─────────────────────────────────────────────────────── */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(11,14,20,.82);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  height: 56px;
+}
+.brand {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 600; font-size: 15px; letter-spacing: -.01em;
+}
+.brand-icon {
+  width: 30px; height: 30px; border-radius: 7px;
+  background: linear-gradient(135deg, var(--accent), #6366f1);
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.brand-icon svg { width: 16px; height: 16px }
+.topbar-right {
+  display: flex; align-items: center; gap: 20px;
+}
+.topbar-meta {
+  display: flex; align-items: center; gap: 16px;
+  font: 400 12px var(--mono); color: var(--text-dim);
+}
+.pulse {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+  box-shadow: 0 0 0 0 rgba(34,197,94,.5);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,.4) }
+  50% { box-shadow: 0 0 0 6px rgba(34,197,94,0) }
+}
+
+/* ── Tab navigation ─────────────────────────────────────────────── */
+.tab-bar {
+  display: flex; gap: 2px;
+}
+.tab-btn {
+  background: none; border: none;
+  padding: 8px 16px;
+  font: 500 13px var(--sans);
+  color: var(--text-dim);
+  cursor: pointer;
+  border-radius: var(--radius) var(--radius) 0 0;
+  transition: color .15s, background .15s;
+  display: flex; align-items: center; gap: 6px;
+}
+.tab-btn:hover { color: var(--text); background: rgba(255,255,255,.04) }
+.tab-btn.active {
+  color: var(--text);
+  background: var(--accent-soft);
+  border-bottom: 2px solid var(--accent);
+}
+.tab-btn svg { width: 14px; height: 14px }
+.tab-page { display: none }
+.tab-page.active { display: block }
+
+/* ── Stat cards ──────────────────────────────────────────────────── */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 24px }
+@media (max-width: 800px) { .stats { grid-template-columns: repeat(2, 1fr) } }
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  display: flex; flex-direction: column; gap: 8px;
+  transition: border-color .15s;
+}
+.stat:hover { border-color: var(--border-hi) }
+.stat-label {
+  font-size: 11px; font-weight: 500; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--text-dim);
+}
+.stat-value {
+  font-size: 18px; font-weight: 600; letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+}
+.stat-value.mono { font: 600 14px var(--mono); color: var(--text) }
+
+/* ── Sections ────────────────────────────────────────────────────── */
+.section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  margin-top: 16px;
+  overflow: hidden;
+}
+.section-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.section-title {
+  font-size: 14px; font-weight: 600; letter-spacing: -.01em;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-title .icon {
+  width: 20px; height: 20px; border-radius: 5px;
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.section-title .icon svg { width: 12px; height: 12px }
+.icon-blue  { background: var(--accent-soft); color: var(--accent) }
+.icon-green { background: var(--green-soft); color: var(--green) }
+.icon-amber { background: var(--amber-soft); color: var(--amber) }
+.section-body { padding: 16px 20px }
+.section-body p { font-size: 13px; color: var(--text-dim); line-height: 1.6 }
+
+/* ── RMM switcher ────────────────────────────────────────────────── */
+.switch-row {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 14px;
+}
+.switch-row select {
+  flex: 1;
+  appearance: none;
+  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7a90' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 36px 9px 12px;
+  font: 400 13px var(--mono);
+  cursor: pointer;
+  transition: border-color .15s;
+  outline: none;
+}
+.switch-row select:hover { border-color: var(--border-hi) }
+.switch-row select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft) }
+.switch-msg {
+  margin-top: 10px;
+  font: 400 12px var(--mono);
+  color: var(--text-dim);
+  min-height: 18px;
+}
+.switch-msg.ok { color: var(--green) }
+.switch-msg.err { color: var(--red) }
+
+/* ── Buttons ─────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px;
+  font: 500 13px var(--sans);
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all .15s;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: .5; cursor: not-allowed }
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) { background: #2563eb }
+.btn-secondary {
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text);
+}
+.btn-secondary:hover:not(:disabled) { border-color: var(--border-hi); color: #fff }
+
+/* ── Tables ──────────────────────────────────────────────────────── */
+.tbl-wrap { overflow-x: auto; max-height: 55vh; overflow-y: auto }
+table { width: 100%; border-collapse: collapse }
+thead { position: sticky; top: 0; z-index: 1 }
+th {
+  background: var(--surface-2);
+  font: 500 11px var(--sans);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--text-dim);
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+th:first-child { border-radius: var(--radius) 0 0 0 }
+th:last-child  { border-radius: 0 var(--radius) 0 0 }
+td {
+  padding: 10px 14px;
+  font: 400 12.5px var(--mono);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+tr:last-child td { border-bottom: none }
+tbody tr { transition: background .1s }
+tbody tr:hover { background: rgba(255,255,255,.02) }
+
+/* Status chips in progress table */
+.chip {
+  display: inline-block;
+  font: 500 11px var(--mono);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+.chip-ok     { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border) }
+.chip-wait   { background: var(--surface-2); color: var(--text-dim); border: 1px solid var(--border) }
+.chip-warn   { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(245,158,11,.25) }
+.chip-bad    { background: var(--red-soft); color: var(--red); border: 1px solid rgba(239,68,68,.25) }
+
+.empty-state {
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.empty-state svg { margin-bottom: 8px; opacity: .4 }
+
+/* ── Filter bar ──────────────────────────────────────────────────── */
+.filter-bar {
+  display: flex; align-items: center; gap: 10px;
+}
+.filter-bar select {
+  appearance: none;
+  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7a90' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 7px 32px 7px 10px;
+  font: 400 12px var(--mono);
+  cursor: pointer;
+  outline: none;
+  transition: border-color .15s;
+}
+.filter-bar select:focus { border-color: var(--accent) }
+
+/* ── Info callout ────────────────────────────────────────────────── */
+.callout {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+.callout code {
+  background: rgba(255,255,255,.06);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font: 400 11.5px var(--mono);
+  color: var(--text);
+}
+
+/* ── Credentials (masked) ────────────────────────────────────────── */
+.cred-row {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.cred-row + .cred-row { margin-top: 8px }
+.cred-label {
+  font: 500 11px var(--sans);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--text-dim);
+  min-width: 130px;
+  flex-shrink: 0;
+}
+.cred-value {
+  flex: 1;
+  font: 400 13px var(--mono);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.cred-value.masked { color: var(--text-muted); letter-spacing: .1em }
+.cred-toggle {
+  background: none; border: none; color: var(--text-dim);
+  cursor: pointer; padding: 4px; border-radius: 4px;
+  display: grid; place-items: center; flex-shrink: 0;
+  transition: color .15s;
+}
+.cred-toggle:hover { color: var(--text) }
+.cred-copy {
+  background: none; border: none; color: var(--text-dim);
+  cursor: pointer; padding: 4px; border-radius: 4px;
+  display: grid; place-items: center; flex-shrink: 0;
+  transition: color .15s;
+}
+.cred-copy:hover { color: var(--accent) }
+.cred-empty {
+  margin-top: 12px;
+  font: 400 12px var(--mono);
+  color: var(--text-muted);
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* ── Available hosts table extras ─────────────────────────────────── */
+.id-cell {
+  display: flex; align-items: center; gap: 6px;
+}
+.id-cell .copy-id {
+  background: none; border: none; color: var(--text-dim);
+  cursor: pointer; padding: 2px; border-radius: 3px;
+  display: grid; place-items: center;
+  transition: color .15s;
+  opacity: 0;
+}
+tr:hover .id-cell .copy-id { opacity: 1 }
+.id-cell .copy-id:hover { color: var(--accent) }
+.chip-ready { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border) }
+.icon-purple { background: rgba(168,85,247,.1); color: #a855f7 }
+
+/* ── Settings form elements ─────────────────────────────────────── */
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.setting-label { font: 600 13px var(--sans); color: var(--text) }
+.setting-desc { font: 400 12px var(--sans); color: var(--text-dim); margin-top: 2px }
+.setting-row select {
+  appearance: none;
+  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7a90' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 7px 32px 7px 12px;
+  font: 400 12px var(--mono);
+  cursor: pointer;
+  outline: none;
+  transition: border-color .15s;
+  flex-shrink: 0;
+}
+.setting-row select:focus { border-color: var(--accent) }
+
+/* ── Config editor ──────────────────────────────────────────────── */
+.config-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+@media (max-width: 600px) { .config-grid { grid-template-columns: 1fr } }
+.config-field { display: flex; flex-direction: column; gap: 4px }
+.config-field label {
+  font: 500 11px var(--sans);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--text-dim);
+}
+.config-field input {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  font: 400 13px var(--mono);
+  outline: none;
+  transition: border-color .15s;
+}
+.config-field input:hover { border-color: var(--border-hi) }
+.config-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft) }
+.config-field input::placeholder { color: var(--text-muted) }
+.config-actions {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 14px;
+}
+.config-msg {
+  font: 400 12px var(--mono);
+  min-height: 18px;
+}
+.config-msg.ok  { color: var(--green) }
+.config-msg.err { color: var(--red) }
+
+/* ── Error ───────────────────────────────────────────────────────── */
+#error { color: var(--red); font: 400 12px var(--mono); min-height: 0; padding: 0 20px }
+#error:empty { display: none }
+#error:not(:empty) { padding: 10px 20px 0 }
+
+/* ── Footer ──────────────────────────────────────────────────────── */
+.footer {
+  padding: 24px 0 32px;
+  text-align: center;
+  font: 400 11px var(--mono);
+  color: var(--text-muted);
+}
+</style>
+<link rel="stylesheet" href="/theme.css">
+</head>
+<body>
+
+<!-- ── Top bar ───────────────────────────────────────────────────── -->
+<nav class="topbar">
+  <div class="shell topbar-inner">
+    <div class="brand">
+      <div class="brand-icon">
+        <img src="/mascot.png" alt="">
+      </div>
+      <span class="brand-copy"><strong>ClickFix TTX</strong><small>Facilitator</small></span>
+    </div>
+    <div class="topbar-right">
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Dashboard
+        </button>
+        <button class="tab-btn" data-tab="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+          </svg>
+          Settings
+        </button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="shell">
+
+  <!-- ════════════════════════════════════════════════════════════════
+       TAB: Dashboard
+       ════════════════════════════════════════════════════════════════ -->
+  <div class="tab-page active" id="tabDashboard">
+
+    <div class="page-intro">
+      <div><div class="eyebrow">Exercise workspace</div><h1>Overview</h1><p>Participant activity and module progress in one place.</p></div>
+      <div class="live-pill"><span class="pulse"></span> Live feed · 3s refresh</div>
+    </div>
+
+    <div class="participant-link">
+      <span class="link-icon" aria-hidden="true">↗</span>
+      <div class="link-details"><strong>Participant page</strong><span id="url">Loading…</span></div>
+      <button class="btn btn-secondary" id="urlCopy" type="button" aria-label="Copy participant URL">Copy link</button>
+    </div>
+
+    <!-- ── Stat cards ─────────────────────────────────────────────── -->
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Active module</div>
+        <div class="stat-value" id="tool">Loading…</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Payload status</div>
+        <div class="stat-value" id="payload">Loading…</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Machines seen</div>
+        <div class="stat-value" id="machines">0</div>
+      </div>
+    </div>
+
+    <!-- ── Available hosts ────────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="icon icon-purple">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+            </svg>
+          </span>
+          Available Hosts
+        </div>
+        <div class="topbar-meta" id="hostCount" style="font-size:12px">0 ready</div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Machine</th><th>Module</th><th>Connection ID</th><th>Password</th><th>Status</th>
+          </tr></thead>
+          <tbody id="hostRows"></tbody>
+        </table>
+      </div>
+      <div id="hostEmpty" class="empty-state">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        <div>No hosts have reported in yet</div>
+      </div>
+    </div>
+
+    <!-- ── Machine progress ───────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="icon icon-green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2"/>
+              <path d="M8 21h8m-4-4v4"/>
+            </svg>
+          </span>
+          Machine Progress
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Machine</th><th>Stage 1</th><th>Module</th><th>Password</th><th>ID Report</th>
+          </tr></thead>
+          <tbody id="progressRows"></tbody>
+        </table>
+      </div>
+      <div id="progressEmpty" class="empty-state">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+        <div>No machines have reported in yet</div>
+      </div>
+    </div>
+
+    <!-- ── Event timeline ─────────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="icon icon-amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+            </svg>
+          </span>
+          Event Timeline
+        </div>
+        <div class="filter-bar">
+          <select id="machineFilter"><option value="">All machines</option></select>
+          <a href="/api/export.csv"><button class="btn btn-secondary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>
+            </svg>
+            Export CSV
+          </button></a>
+        </div>
+      </div>
+      <p id="error"></p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Time</th><th>Machine</th><th>User</th><th>Stage</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div id="empty" class="empty-state">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <div>Waiting for beacon events</div>
+      </div>
+    </div>
+
+    <!-- ── Info callout ───────────────────────────────────────────── -->
+    <div class="section" style="border: none; background: transparent; margin-top: 12px">
+      <div class="callout">
+        A browser clipboard copy is local to that participant and does not prove execution.
+        A <code>stage1-start</code> event means the first script ran and reached the server.
+        Installer events report subsequent steps but do not prove remote console access.
+        Progress beacons are requests to <code>/beacon</code> recorded by nginx (endpoint returns 404 by design).
+      </div>
+    </div>
+
+  </div><!-- /tabDashboard -->
+
+  <!-- ════════════════════════════════════════════════════════════════
+       TAB: Settings
+       ════════════════════════════════════════════════════════════════ -->
+  <div class="tab-page" id="tabSettings">
+
+    <div class="page-intro">
+      <div><div class="eyebrow">Exercise workspace</div><h1>Settings</h1><p>Configure the active module and presentation of the exercise.</p></div>
+      <div class="live-pill"><span class="pulse"></span> Live feed · 3s refresh</div>
+    </div>
+
+    <!-- ── RMM Module ─────────────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="icon icon-blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 21v-7m0 0V5a2 2 0 012-2h5l2 3h5a2 2 0 012 2v5M4 14h7m3 0h6"/>
+              <path d="M15 19l2 2 4-4"/>
+            </svg>
+          </span>
+          Active module
+        </div>
+      </div>
+      <div class="section-body">
+        <p>Select the module for the next payload download.</p>
+        <div class="switch-row">
+          <select id="rmmSelect"><option value="">Loading tools…</option></select>
+          <button class="btn btn-primary" id="rmmSwitch">Switch module</button>
+        </div>
+        <div class="switch-msg" id="rmmMsg"></div>
+        <div id="credentialsContainer"></div>
+      </div>
+    </div>
+
+    <!-- ── Deployment Variables ────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="icon icon-green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+            </svg>
+          </span>
+          Deployment variables
+        </div>
+        <span class="section-meta">Built-in modules</span>
+      </div>
+      <div class="section-body">
+        <p>These six values remain visible when the active module changes. Saving regenerates the served scripts.</p>
+        <div class="config-grid" id="configGrid"></div>
+        <div class="config-actions">
+          <button class="btn btn-primary" id="configSave">Save &amp; rebake</button>
+          <span class="config-msg" id="configMsg"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="exercise-options">
+    <!-- ── Script Difficulty ───────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head" style="border-bottom:none">
+        <div class="section-title">
+          <span class="icon icon-amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+            </svg>
+          </span>
+          Script difficulty
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Obfuscation level</div>
+            <div class="setting-desc">Control how readable dropped scripts are for blue-team analysis</div>
+          </div>
+          <select id="difficulty">
+            <option value="normal">Normal</option>
+            <option value="hard">Hard — no comments</option>
+            <option value="extra-hard">Extra Hard — obfuscated</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Evasion Level ──────────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head" style="border-bottom:none">
+        <div class="section-title">
+          <span class="icon" style="background:rgba(239,68,68,.1);color:#ef4444">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </span>
+          Evasion level
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Endpoint evasion</div>
+            <div class="setting-desc">Add anti-detection techniques to dropped scripts (AMSI bypass, path masquerade, ETW patch)</div>
+          </div>
+          <select id="evasion">
+            <option value="off">Off</option>
+            <option value="standard">Standard — AMSI bypass, WebClient, path masquerade</option>
+            <option value="full">Full — + jitter, ETW patch</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    </div><!-- /exercise-options -->
+
+  </div><!-- /tabSettings -->
+
+  <div class="footer">ClickFix TTX · Facilitator Dashboard</div>
+</div>
+
+<script>
+const byId = id => document.getElementById(id);
+let currentToolId = '';
+
+/* ── Tab switching ───────────────────────────────────────────────── */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    byId('tab' + btn.dataset.tab.charAt(0).toUpperCase() + btn.dataset.tab.slice(1)).classList.add('active');
+  });
+});
+
+/* ── RMM tool switcher ────────────────────────────────────────── */
+async function loadTools(){
+  try {
+    const res = await fetch('/api/tools');
+    if (!res.ok) return;
+    const tools = await res.json();
+    const sel = byId('rmmSelect');
+    sel.replaceChildren();
+    for (const t of tools) {
+      const label = t.name + (t.payload_present ? '' : '  \u26a0 no payload');
+      sel.append(new Option(label, t.id));
+    }
+    if (currentToolId) sel.value = currentToolId;
+  } catch(_){}
+}
+
+byId('rmmSwitch').addEventListener('click', async () => {
+  const sel = byId('rmmSelect');
+  const toolId = sel.value;
+  const msg = byId('rmmMsg');
+  if (!toolId) return;
+  if (toolId === currentToolId) {
+    msg.className = 'switch-msg';
+    msg.textContent = 'Already active.';
+    return;
+  }
+  msg.className = 'switch-msg';
+  msg.textContent = 'Switching\u2026';
+  byId('rmmSwitch').disabled = true;
+  try {
+    const res = await fetch('/api/switch-rmm', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({tool: toolId}),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      msg.className = 'switch-msg ok';
+      msg.textContent = '\u2713 ' + data.message;
+      currentToolId = toolId;
+      refresh();
+      loadCredentials();
+      loadConfig();
+    } else {
+      msg.className = 'switch-msg err';
+      msg.textContent = data.error;
+    }
+  } catch(e) {
+    msg.className = 'switch-msg err';
+    msg.textContent = e.message;
+  }
+  byId('rmmSwitch').disabled = false;
+});
+
+loadTools();
+
+/* ── Difficulty selector ──────────────────────────────────────── */
+const diffSelect = byId('difficulty');
+let currentDifficulty = 'normal';
+
+async function loadDifficulty() {
+  try {
+    const res = await fetch('/api/difficulty');
+    if (!res.ok) return;
+    const data = await res.json();
+    currentDifficulty = data.mode;
+    diffSelect.value = data.mode;
+  } catch(_){}
+}
+
+diffSelect.addEventListener('change', async () => {
+  const want = diffSelect.value;
+  const prev = currentDifficulty;
+  diffSelect.disabled = true;
+  try {
+    const res = await fetch('/api/difficulty', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({mode: want}),
+    });
+    const data = await res.json();
+    if (data.ok) { currentDifficulty = data.mode; diffSelect.value = data.mode; }
+    else diffSelect.value = prev;
+  } catch(_) {
+    diffSelect.value = prev;
+  }
+  diffSelect.disabled = false;
+});
+
+loadDifficulty();
+
+/* ── Evasion selector ────────────────────────────────────────── */
+const evasionSelect = byId('evasion');
+let currentEvasion = 'off';
+
+async function loadEvasion() {
+  try {
+    const res = await fetch('/api/evasion');
+    if (!res.ok) return;
+    const data = await res.json();
+    currentEvasion = data.level;
+    evasionSelect.value = data.level;
+  } catch(_){}
+}
+
+evasionSelect.addEventListener('change', async () => {
+  const want = evasionSelect.value;
+  const prev = currentEvasion;
+  evasionSelect.disabled = true;
+  try {
+    const res = await fetch('/api/evasion', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({level: want}),
+    });
+    const data = await res.json();
+    if (data.ok) { currentEvasion = data.level; evasionSelect.value = data.level; }
+    else evasionSelect.value = prev;
+  } catch(_) {
+    evasionSelect.value = prev;
+  }
+  evasionSelect.disabled = false;
+});
+
+loadEvasion();
+
+/* ── URL copy button ─────────────────────────────────────────── */
+byId('urlCopy').addEventListener('click', () => {
+  const url = byId('url').textContent;
+  if (!url || url === 'Loading\u2026' || url === 'Starting\u2026') return;
+  const btn = byId('urlCopy');
+  navigator.clipboard.writeText(url).then(() => {
+    btn.textContent = 'Copied';
+    setTimeout(() => {
+      btn.textContent = 'Copy link';
+    }, 1500);
+  });
+});
+
+/* ── Credentials (masked values with reveal toggle) ───────────── */
+const credContainer = byId('credentialsContainer');
+let credentialsCache = null;
+
+async function loadCredentials() {
+  try {
+    const res = await fetch('/api/credentials');
+    if (!res.ok) return;
+    credentialsCache = await res.json();
+    renderCredentials();
+  } catch(_){}
+}
+
+function renderCredentials() {
+  if (!credentialsCache || !credentialsCache.fields.length) {
+    credContainer.innerHTML = '';
+    return;
+  }
+  credContainer.innerHTML = '';
+  for (const field of credentialsCache.fields) {
+    if (!field.value) {
+      const empty = document.createElement('div');
+      empty.className = 'cred-empty';
+      empty.textContent = field.label + ': not configured';
+      credContainer.append(empty);
+      continue;
+    }
+    const row = document.createElement('div');
+    row.className = 'cred-row';
+
+    const label = document.createElement('span');
+    label.className = 'cred-label';
+    label.textContent = field.label;
+
+    const value = document.createElement('span');
+    value.className = 'cred-value masked';
+    value.textContent = '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
+    value.dataset.real = field.value;
+    value.dataset.visible = 'false';
+
+    const toggle = document.createElement('button');
+    toggle.className = 'cred-toggle';
+    toggle.title = 'Show / hide';
+    toggle.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    toggle.addEventListener('click', () => {
+      const show = value.dataset.visible === 'false';
+      value.textContent = show ? value.dataset.real : '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
+      value.className = show ? 'cred-value' : 'cred-value masked';
+      value.dataset.visible = show ? 'true' : 'false';
+      toggle.innerHTML = show
+        ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+        : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    });
+
+    const copy = document.createElement('button');
+    copy.className = 'cred-copy';
+    copy.title = 'Copy to clipboard';
+    copy.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+    copy.addEventListener('click', () => {
+      navigator.clipboard.writeText(field.value).then(() => {
+        copy.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+        copy.style.color = 'var(--green)';
+        setTimeout(() => {
+          copy.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+          copy.style.color = '';
+        }, 1500);
+      });
+    });
+
+    row.append(label, value, toggle, copy);
+    credContainer.append(row);
+  }
+}
+
+loadCredentials();
+
+/* ── Environment config editor ──────────────────────────────────── */
+const configGrid = byId('configGrid');
+const configMsg = byId('configMsg');
+let configVars = [];
+
+async function loadConfig() {
+  try {
+    const res = await fetch('/api/config');
+    if (!res.ok) return;
+    configVars = await res.json();
+    renderConfig();
+  } catch(_){}
+}
+
+function renderConfig() {
+  configGrid.replaceChildren();
+  const groups = new Map();
+  const groupNames = {
+    rustdesk: 'RustDesk',
+    splashtop: 'Splashtop',
+    simplebeacon: 'Beaconator',
+  };
+  for (const v of configVars) {
+    if (!groups.has(v.tool)) {
+      const group = document.createElement('div');
+      group.className = 'config-group';
+      group.dataset.tool = v.tool;
+      const heading = document.createElement('h3');
+      heading.textContent = groupNames[v.tool] || v.tool;
+      group.append(heading);
+      groups.set(v.tool, group);
+      configGrid.append(group);
+    }
+    const field = document.createElement('div');
+    field.className = 'config-field';
+    field.dataset.tool = v.tool;
+    const label = document.createElement('label');
+    label.textContent = v.label;
+    label.setAttribute('for', 'cfg-' + v.env);
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = 'cfg-' + v.env;
+    input.dataset.env = v.env;
+    input.value = v.value;
+    input.placeholder = 'not set';
+    field.append(label, input);
+    groups.get(v.tool).append(field);
+  }
+}
+
+byId('configSave').addEventListener('click', async () => {
+  const changes = {};
+  for (const input of configGrid.querySelectorAll('input[data-env]')) {
+    changes[input.dataset.env] = input.value;
+  }
+  configMsg.className = 'config-msg';
+  configMsg.textContent = 'Saving\u2026';
+  byId('configSave').disabled = true;
+  try {
+    const res = await fetch('/api/config', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(changes),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      configMsg.className = 'config-msg ok';
+      configMsg.textContent = '\u2713 ' + data.message;
+      loadCredentials();
+    } else {
+      configMsg.className = 'config-msg err';
+      configMsg.textContent = data.error;
+    }
+  } catch(e) {
+    configMsg.className = 'config-msg err';
+    configMsg.textContent = e.message;
+  }
+  byId('configSave').disabled = false;
+});
+
+loadConfig();
+
+/* ── Chip helper ──────────────────────────────────────────────── */
+function chip(text, type) {
+  const span = document.createElement('span');
+  span.className = 'chip chip-' + type;
+  span.textContent = text;
+  return span;
+}
+
+/* ── Main refresh loop ────────────────────────────────────────── */
+async function refresh(){
+  try {
+    const [statusResponse, eventsResponse] = await Promise.all([
+      fetch('/api/status'), fetch('/api/events')
+    ]);
+    if (!statusResponse.ok || !eventsResponse.ok) throw new Error('Dashboard API unavailable');
+    const status = await statusResponse.json();
+    const events = await eventsResponse.json();
+
+    byId('tool').textContent = status.tool;
+    currentToolId = status.tool_id;
+    byId('rmmSelect').value = currentToolId;
+    byId('payload').textContent = status.payload_ready ? 'Present' : 'Missing';
+    byId('url').textContent = status.url || 'Starting\u2026';
+
+    /* ── Machine progress ──────────────────────────────────────── */
+    const machines = new Map();
+    for (const event of events) {
+      if (!event.host) continue;
+      if (!machines.has(event.host))
+        machines.set(event.host, { stage:false, module:'Waiting', password:'\u2014', id:'', toolHint:'' });
+      const progress = machines.get(event.host);
+      const stage = event.stage;
+      if (stage === 'stage1-start') progress.stage = true;
+      if (stage.endsWith('-installed') || stage.endsWith('-already-running')) progress.module = 'Installed';
+      if (stage.endsWith('-notready') || stage.endsWith('-download-failed')) progress.module = 'Check log';
+      if (stage === 'rustdesk-password-set') progress.password = 'Confirmed';
+      if (stage === 'rustdesk-password-unverified') progress.password = 'Needs check';
+      if (stage === 'rustdesk-password-failed') progress.password = 'Failed';
+      if (stage.startsWith('rustdesk-id-') && stage !== 'rustdesk-id-unknown')
+        progress.id = stage.replace('rustdesk-id-', '');
+      if (stage.startsWith('rmm-start-')) progress.toolHint = stage.replace('rmm-start-', '');
+    }
+
+    byId('machines').textContent = machines.size;
+    const progressRows = byId('progressRows');
+    progressRows.replaceChildren();
+
+    for (const [host, p] of [...machines].sort((a,b) => a[0].localeCompare(b[0]))) {
+      const tr = document.createElement('tr');
+
+      const tdHost = document.createElement('td');
+      tdHost.textContent = host;
+      tr.append(tdHost);
+
+      const tdStage = document.createElement('td');
+      tdStage.append(p.stage ? chip('Reached', 'ok') : chip('\u2014', 'wait'));
+      tr.append(tdStage);
+
+      const tdMod = document.createElement('td');
+      if (p.module === 'Installed') tdMod.append(chip('Installed', 'ok'));
+      else if (p.module === 'Check log') tdMod.append(chip('Check log', 'warn'));
+      else tdMod.append(chip('Waiting', 'wait'));
+      tr.append(tdMod);
+
+      const tdPw = document.createElement('td');
+      if (p.password === 'Confirmed') tdPw.append(chip('Confirmed', 'ok'));
+      else if (p.password === 'Needs check') tdPw.append(chip('Needs check', 'warn'));
+      else if (p.password === 'Failed') tdPw.append(chip('Failed', 'bad'));
+      else tdPw.append(chip('\u2014', 'wait'));
+      tr.append(tdPw);
+
+      const tdId = document.createElement('td');
+      tdId.append(p.id ? chip('Reported', 'ok') : chip('\u2014', 'wait'));
+      tr.append(tdId);
+
+      progressRows.append(tr);
+    }
+    byId('progressEmpty').hidden = machines.size > 0;
+
+    /* ── Available hosts ───────────────────────────────────────── */
+    const hostRows = byId('hostRows');
+    hostRows.replaceChildren();
+    let readyCount = 0;
+
+    for (const [host, p] of [...machines].sort((a,b) => a[0].localeCompare(b[0]))) {
+      if (!p.stage) continue;
+
+      const tr = document.createElement('tr');
+
+      const tdHost = document.createElement('td');
+      tdHost.textContent = host;
+      tr.append(tdHost);
+
+      const tdTool = document.createElement('td');
+      tdTool.textContent = p.toolHint || '\u2014';
+      tr.append(tdTool);
+
+      const tdConnId = document.createElement('td');
+      if (p.id) {
+        const idCell = document.createElement('div');
+        idCell.className = 'id-cell';
+        const idText = document.createElement('span');
+        idText.textContent = p.id;
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'copy-id';
+        copyBtn.title = 'Copy ID';
+        copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+        copyBtn.addEventListener('click', () => {
+          navigator.clipboard.writeText(p.id).then(() => {
+            copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>';
+            copyBtn.style.color = 'var(--green)';
+            setTimeout(() => {
+              copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+              copyBtn.style.color = '';
+            }, 1500);
+          });
+        });
+        idCell.append(idText, copyBtn);
+        tdConnId.append(idCell);
+      } else {
+        tdConnId.append(chip('\u2014', 'wait'));
+      }
+      tr.append(tdConnId);
+
+      const tdPw = document.createElement('td');
+      if (p.password === 'Confirmed') tdPw.append(chip('Confirmed', 'ok'));
+      else if (p.password === 'Needs check') tdPw.append(chip('Needs check', 'warn'));
+      else if (p.password === 'Failed') tdPw.append(chip('Failed', 'bad'));
+      else tdPw.append(chip('\u2014', 'wait'));
+      tr.append(tdPw);
+
+      const tdStatus = document.createElement('td');
+      const isReady = p.module === 'Installed' && (p.id || p.toolHint !== 'rustdesk');
+      if (isReady) { tdStatus.append(chip('Ready', 'ok')); readyCount++; }
+      else if (p.module === 'Installed') tdStatus.append(chip('Partial', 'warn'));
+      else if (p.module === 'Check log') tdStatus.append(chip('Error', 'bad'));
+      else tdStatus.append(chip('In progress', 'wait'));
+      tr.append(tdStatus);
+
+      hostRows.append(tr);
+    }
+
+    const hasHosts = hostRows.children.length > 0;
+    byId('hostEmpty').hidden = hasHosts;
+    byId('hostCount').textContent = readyCount + ' ready';
+
+    /* ── Event timeline ────────────────────────────────────────── */
+    const filter = byId('machineFilter'), selected = filter.value;
+    const hosts = [...new Set(events.map(e => e.host).filter(Boolean))].sort();
+    filter.replaceChildren(
+      new Option('All machines', ''),
+      ...hosts.map(h => new Option(h, h))
+    );
+    filter.value = hosts.includes(selected) ? selected : '';
+
+    const visible = events.filter(e => !filter.value || e.host === filter.value);
+    const rows = byId('rows');
+    rows.replaceChildren();
+
+    for (const event of visible.slice(-250).reverse()) {
+      const tr = document.createElement('tr');
+      for (const value of [event.time, event.host, event.user, event.stage]) {
+        const td = document.createElement('td');
+        td.textContent = value || '\u2014';
+        tr.append(td);
+      }
+      rows.append(tr);
+    }
+    byId('empty').hidden = visible.length > 0;
+    byId('error').textContent = '';
+  } catch(error) {
+    byId('error').textContent = error.message;
+  }
+}
+
+byId('machineFilter').addEventListener('change', refresh);
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>

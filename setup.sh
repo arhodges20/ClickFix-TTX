@@ -73,7 +73,14 @@ if [ ! -f "$DIR/$PAYLOAD" ]; then
   echo "  but the victim flow will fail at the payload download step."
 fi
 
-echo "RMM_TOOL=$TOOL" > "$ENV_FILE"
+# Preserve the operator's other deployment settings when changing modules.
+if [ -f "$ENV_FILE" ]; then
+  grep -v '^RMM_TOOL=' "$ENV_FILE" > "$ENV_FILE.tmp" || true
+else
+  : > "$ENV_FILE.tmp"
+fi
+printf 'RMM_TOOL=%s\n' "$TOOL" >> "$ENV_FILE.tmp"
+mv "$ENV_FILE.tmp" "$ENV_FILE"
 echo
 echo "Wrote $ENV_FILE. Launch with:"
 echo "    docker compose up -d --build"

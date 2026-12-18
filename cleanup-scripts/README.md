@@ -1,48 +1,45 @@
-# Victim cleanup scripts
+# Windows host cleanup
 
-Resets a victim Windows machine to a clean state so a TTX session can be
-re-run on it. Removes **everything** the attack chain drops:
+`Remove-ClickFixTTX.ps1` is the single cleanup script for a Windows VM used in this lab. Run it from an **elevated Windows PowerShell 5.1** window. It does not relaunch itself with elevation. Keep a VM snapshot as your preferred reset point.
 
-| Artifact | Where it comes from | Removed |
-|---|---|---|
-| Scheduled task `WindowsVerification` | `stage1.ps1` persistence | always |
-| `%PUBLIC%\WindowsVerification.ps1` (+ `.log`) | dropped loader | always |
-| `%PUBLIC%\rmm-*.ps1` | installer scripts the loader cached | always |
-| Splashtop Streamer (MSI) + `SRStream` + `%PUBLIC%\streamer.msi` / `setup.msi` | `ttx/rmm/splashtop/install.ps1` | `tools/splashtop.ps1` |
-| RustDesk host + service + all data folders + `%PUBLIC%\rustdesk-host.exe` | `ttx/rmm/rustdesk/install.ps1` | `tools/rustdesk.ps1` |
-| Beaconator beacon process + `%PUBLIC%\SimpleBeacon.ps1` | `ttx/rmm/simplebeacon/install.ps1` | `tools/simplebeacon.ps1` |
+## Recommended flow
 
-## Usage
+Copy `cleanup-scripts/Remove-ClickFixTTX.ps1` to the Windows VM. From the folder containing it, run these commands one at a time:
 
-On the victim machine, from an **elevated** PowerShell:
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Remove-ClickFixTTX.ps1 -DryRun
+powershell -ExecutionPolicy Bypass -File .\Remove-ClickFixTTX.ps1
+powershell -ExecutionPolicy Bypass -File .\Remove-ClickFixTTX.ps1 -VerifyOnly
+```
 
-    powershell -ExecutionPolicy Bypass -File .\cleanup-victim.ps1
+`-DryRun` reports planned actions without removing artifacts. The regular run cleans them. `-VerifyOnly` checks for remaining artifacts without cleaning them and prints `CLEAN` when none are found. If anything shows `[LEFT]`, reboot and run the cleanup and verification again.
 
-Only clean specific tools (core artifacts are always cleaned):
+`-ClearEventLogs` is optional on a regular cleanup run. It clears the **entire** Windows PowerShell, PowerShell Operational, and Task Scheduler Operational event logs, including unrelated entries. Leave it off unless that is explicitly part of your lab reset plan.
 
-    powershell -ExecutionPolicy Bypass -File .\cleanup-victim.ps1 -Tools rustdesk
+## Output legend
 
-Output marks each item `[cleaned]` or `[absent ]` — it is idempotent and
-safe to run repeatedly (the second run should show all `[absent ]`).
+| Label | Meaning |
+| --- | --- |
+| `[cleaned]` | An action ran or an item was removed. |
+| `[would]` | Dry run: an action would run. |
+| `[present]` | A matching artifact remains during dry run or verification. |
+| `[ok]` | The verification sweep found no matching artifacts. |
+| `[LEFT]` | An item survived cleanup; the script exits with an error. Reboot and re-run. |
 
-## Notes
+## What it covers
 
-- Run elevated — the task deletion, MSI uninstall, and RustDesk service
-  removal all require administrator rights.
-- The RustDesk uninstaller (`rustdesk.exe --uninstall`) is known to leave
-  data folders behind (rustdesk/rustdesk#11960), so the script sweeps
-  `%ProgramData%\RustDesk`, every user's `AppData\Local|Roaming\RustDesk`,
-  and the LocalService profile folder afterwards.
-- Kill any wedged `msiexec` by hand if the Splashtop uninstall hangs
-  (the victim-side script already tries to prevent this).
+| Artifact | Scope |
+| --- | --- |
+| Scheduled task | `WindowsVerification` and tasks whose actions point to lab payloads. |
+| `%PUBLIC%` drops | Loader, log, cached `rmm-*.ps1` scripts, RustDesk executable, Splashtop MSI files, and Beaconator script. |
+| RustDesk | Matching processes and service, installation and data folders, shortcuts, registry entries, and firewall rules. |
+| Splashtop Streamer | Streamer processes and service, MSI registration, installation files, registry entries, and relevant firewall rules. **Splashtop Business is intentionally left alone.** |
+| Beaconator beacon | Matching PowerShell process and `%PUBLIC%\SimpleBeacon.ps1`. |
+| Win+R RunMRU | Matching entries in loaded user hives. |
+| PSReadLine history | Matching lines in user console history files. |
+| Clipboard | Current session clipboard during a regular run. |
+| Prefetch | Matching RustDesk and Splashtop prefetch files. |
 
-## Adding a cleanup for a new RMM tool
+The script also reports repository copies it finds on user desktops or in Downloads and Documents; it does not delete those copies. It cannot account for unrelated commands run through a Beaconator session.
 
-Mirror the payload-module pattern from `ttx/rmm/`:
-
-1. Create `tools/<newtool>.ps1` (copy an existing one as a template).
-2. Use the `Did` / `Skip` helpers (they are in scope — the main script
-   dot-sources your file) and clean, in order: the agent process, the
-   installed program (registry uninstall entry), its data folders, and the
-   payload file the victim-side `install.ps1` downloads.
-3. Done — `cleanup-victim.ps1` auto-discovers every `tools\*.ps1`.
+When checking PSReadLine history, avoid pasting commands that contain the script's search patterns into an interactive console: those commands create new history matches after cleanup. Use the `-VerifyOnly` command above for the final check.
