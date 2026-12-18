@@ -79,22 +79,32 @@ if (-not $RdExe) {
 
 # Set the permanent unattended-access password so the operator can connect
 # without anyone clicking "accept" on the victim screen.
+# RustDesk's service may not be ready right after install, so retry a few
+# times before giving up.
 if ($Password) {
-  # RustDesk may return no text with exit code 0 even when the password
-  # works. Report that case separately so a connection test can confirm it.
-  $PasswordOutput = (& $RdExe --password $Password 2>&1 | Out-String).Trim()
-  $PasswordExitCode = $LASTEXITCODE
-  $PasswordConfirmed = $PasswordOutput -split "[`r`n]+" |
-                       Where-Object { $_.Trim() -eq 'Done!' } | Select-Object -First 1
-  if ($PasswordExitCode -eq 0 -and $PasswordConfirmed) {
-    Beacon 'rustdesk-password-set'
-    Add-Content $Log "$(Get-Date -f s)  permanent unattended password confirmed by RustDesk"
-  } elseif ($PasswordExitCode -eq 0 -and -not $PasswordOutput) {
-    Beacon 'rustdesk-password-unverified'
-    Add-Content $Log "$(Get-Date -f s)  permanent password command returned silently; verify with a connection"
-  } else {
+  $PwSet = $false
+  for ($attempt = 0; $attempt -lt 6; $attempt++) {
+    if ($attempt -gt 0) { Start-Sleep -Seconds 10 }
+    $PasswordOutput = (& $RdExe --password $Password 2>&1 | Out-String).Trim()
+    $PasswordExitCode = $LASTEXITCODE
+    $PasswordConfirmed = $PasswordOutput -split "[`r`n]+" |
+                         Where-Object { $_.Trim() -eq 'Done!' } | Select-Object -First 1
+    if ($PasswordExitCode -eq 0 -and $PasswordConfirmed) {
+      Beacon 'rustdesk-password-set'
+      Add-Content $Log "$(Get-Date -f s)  permanent unattended password confirmed by RustDesk"
+      $PwSet = $true
+      break
+    } elseif ($PasswordExitCode -eq 0 -and -not $PasswordOutput) {
+      Beacon 'rustdesk-password-unverified'
+      Add-Content $Log "$(Get-Date -f s)  permanent password command returned silently; verify with a connection"
+      $PwSet = $true
+      break
+    }
+    Add-Content $Log "$(Get-Date -f s)  password attempt $($attempt+1)/6 failed, retrying in 10s"
+  }
+  if (-not $PwSet) {
     Beacon 'rustdesk-password-failed'
-    Add-Content $Log "$(Get-Date -f s)  ERROR: RustDesk rejected the permanent password command (check elevation and security settings)"
+    Add-Content $Log "$(Get-Date -f s)  ERROR: RustDesk did not accept the password after 6 attempts"
   }
 }
 
