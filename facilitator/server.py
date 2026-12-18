@@ -1,12 +1,16 @@
 """Local-only facilitator dashboard for the nginx beacon log."""
+import base64
 import csv
 from datetime import datetime
+import gzip
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import StringIO
 import json
 import os
 from pathlib import Path
+import random
 import re
+import string
 import subprocess
 import threading
 from urllib.parse import parse_qs, urlsplit
@@ -20,8 +24,8 @@ REQUEST = re.compile(r'\[([^]]+)\] "GET ([^ ]+) HTTP/[^"]+" (\d+)')
 # Serialise tool switches so two overlapping POSTs can't corrupt the served copy
 _switch_lock = threading.Lock()
 
-# Hard-mode state: when True, served .ps1 files have comments stripped
-_hard_mode = False
+# Difficulty mode: 'normal', 'hard' (comments stripped), 'extra-hard' (obfuscated)
+_difficulty = 'normal'
 
 
 def _strip_ps1_comments(text):
@@ -60,6 +64,60 @@ def _revert_hard_mode():
         if orig.exists():
             ps1.write_text(orig.read_text())
             orig.unlink()
+
+
+def _rand_var():
+    return ''.join(random.choices(string.ascii_lowercase, k=random.randint(2, 5)))
+
+
+def _obfuscate_ps1(text):
+    """Compress, base64-encode, and wrap in an obfuscated GZip+IEX decoder."""
+    stripped = _strip_ps1_comments(text)
+    compressed = gzip.compress(stripped.encode('utf-8'))
+    encoded = base64.b64encode(compressed).decode('ascii')
+
+    # Pick three unique random variable names
+    names = set()
+    while len(names) < 3:
+        names.add(_rand_var())
+    v = list(names)
+
+    # Split the base64 string into random chunks to hinder quick copying
+    chunks, i = [], 0
+    while i < len(encoded):
+        size = random.randint(40, 80)
+        chunks.append(encoded[i:i + size])
+        i += size
+
+    lines = [f"${v[0]}=''"]
+    for c in chunks:
+        lines.append(f"${v[0]}+='{c}'")
+
+    lines += [
+        f"${v[1]}=[Convert]::FromBase64String(${v[0]})",
+        f"${v[2]}=New-Object IO.MemoryStream(,${v[1]})",
+        f"${v[1]}=New-Object IO.Compression.GZipStream(${v[2]},"
+        "[IO.Compression.CompressionMode]::Decompress)",
+        f"${v[2]}=New-Object IO.StreamReader(${v[1]})",
+        f"Invoke-Expression ${v[2]}.ReadToEnd()",
+    ]
+    return '\n'.join(lines) + '\n'
+
+
+def _apply_difficulty(mode):
+    """Apply the specified difficulty mode to all served .ps1 files."""
+    if mode == 'normal':
+        _revert_hard_mode()
+        return
+    for ps1 in _ps1_files():
+        orig = ps1.with_suffix('.ps1.orig')
+        if not orig.exists():
+            orig.write_text(ps1.read_text())
+        source = orig.read_text()
+        if mode == 'hard':
+            ps1.write_text(_strip_ps1_comments(source))
+        elif mode == 'extra-hard':
+            ps1.write_text(_obfuscate_ps1(source))
 
 
 def _clear_orig_files():
@@ -222,10 +280,10 @@ def switch_tool(new_tool_id):
                     check=True, capture_output=True, text=True,
                 )
 
-            # Re-apply hard mode to the freshly generated files
+            # Re-apply difficulty mode to the freshly generated files
             _clear_orig_files()
-            if _hard_mode:
-                _apply_hard_mode()
+            if _difficulty != 'normal':
+                _apply_difficulty(_difficulty)
 
             return True, f'Switched to {new_tool_id}'
         except subprocess.CalledProcessError as exc:
@@ -273,7 +331,7 @@ class Handler(BaseHTTPRequestHandler):
         elif route == '/api/credentials':
             self.send(json.dumps(credentials()).encode(), 'application/json')
         elif route == '/api/difficulty':
-            self.send(json.dumps({'hard_mode': _hard_mode}).encode(), 'application/json')
+            self.send(json.dumps({'mode': _difficulty}).encode(), 'application/json')
         elif route == '/api/export.csv':
             output = StringIO()
             writer = csv.DictWriter(output, fieldnames=['time', 'host', 'user', 'stage'])
@@ -307,14 +365,15 @@ class Handler(BaseHTTPRequestHandler):
             except (json.JSONDecodeError, ValueError):
                 self.send(json.dumps({'ok': False, 'error': 'Invalid JSON'}).encode(), 'application/json')
                 return
-            global _hard_mode
-            want_hard = bool(data.get('hard_mode', False))
-            if want_hard and not _hard_mode:
-                _apply_hard_mode()
-            elif not want_hard and _hard_mode:
-                _revert_hard_mode()
-            _hard_mode = want_hard
-            self.send(json.dumps({'ok': True, 'hard_mode': _hard_mode}).encode(), 'application/json')
+            mode = data.get('mode', 'normal')
+            if mode not in ('normal', 'hard', 'extra-hard'):
+                self.send(json.dumps({'ok': False, 'error': f'Unknown mode "{mode}"'}).encode(), 'application/json')
+                return
+            global _difficulty
+            if mode != _difficulty:
+                _apply_difficulty(mode)
+                _difficulty = mode
+            self.send(json.dumps({'ok': True, 'mode': _difficulty}).encode(), 'application/json')
         else:
             self.send_error(404)
 
