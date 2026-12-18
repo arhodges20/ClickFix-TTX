@@ -5,7 +5,7 @@ ROOT=/var/www/html/ttx
 # 1. prepare served copies; keep the operator's module files unchanged
 python3 /opt/ttx/facilitator/prepare.py
 
-# 2. nginx (access log -> docker logs and local dashboard)
+# 2. nginx (access log -> docker logs and facilitator dashboard)
 nginx &
 
 # Facilitator view is published on port 3000 via docker compose.
@@ -35,11 +35,11 @@ TOOL_LINE=$(cat "$ROOT/.active-rmm" 2>/dev/null || echo "unknown")
 echo "=================================================="
 echo "  TTX CLICKFIX LAB IS LIVE"
 echo "  Active RMM:        $TOOL_LINE"
-echo "  Send victims to:   $URL/ttx/"
+echo "  Participant URL:   $URL/ttx/"
 echo "  Watch beacons:     docker logs -f ttx-lab"
-echo "  Facilitator view:  http://localhost:3000"
-echo "  Victim flow:       paste -> install -> machine"
-echo "                     appears in your RMM console"
+echo "  Facilitator view:  http://<docker-host-ip>:3000 (lab network)"
+echo "  Session flow:      participant action -> stage events"
+echo "                     -> selected module outcome"
 echo "=================================================="
 
 tail -f /dev/null

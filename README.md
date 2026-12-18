@@ -104,6 +104,8 @@ docker compose down
 docker compose up -d --build
 ```
 
+The dashboard's **Settings** tab can change the active module and deployment values during a running session. Those changes do not write to `.env`; recreating the container restores the choices in `.env`.
+
 The container generates the served scripts from the selected module and settings; it does not rewrite module files in your checkout. Installer files remain on the Docker host across rebuilds. Recreating the container also gives the participant page a new URL.
 
 ## Event and module reference

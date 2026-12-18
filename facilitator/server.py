@@ -1,4 +1,4 @@
-"""Local-only facilitator dashboard for the nginx beacon log."""
+"""Facilitator dashboard and API for the nginx beacon log."""
 import base64
 import csv
 from datetime import datetime

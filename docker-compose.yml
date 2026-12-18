@@ -3,7 +3,7 @@ services:
     build: .
     container_name: ttx-lab
     restart: unless-stopped
-    # RMM_TOOL is written by ./setup.sh into .env (default: splashtop)
+    # RMM_TOOL comes from .env; splashtop is the fallback if it is unset.
     environment:
       - RMM_TOOL=${RMM_TOOL:-splashtop}
       - RUSTDESK_PASSWORD=${RUSTDESK_PASSWORD:-}
