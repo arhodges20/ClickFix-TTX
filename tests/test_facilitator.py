@@ -494,7 +494,7 @@ class FacilitatorTests(unittest.TestCase):
                     self.assertFalse(data['flags']['amsi'])
                     result = (script_dir / 'install.ps1').read_text()
                     self.assertNotIn('Start-Process', result)
-                    self.assertIn("'St'+'art-Proc'+'ess'", result)
+                    self.assertIn("-f'Start-Proc','ess'", result)
                     # Revert
                     body = json.dumps({'level': 'off'}).encode()
                     req = Request(base + '/api/evasion', data=body,
@@ -539,16 +539,18 @@ class FacilitatorTests(unittest.TestCase):
                     html = (root / 'index.html').read_text()
                     # IEX( should not appear as a literal
                     self.assertNotIn('IEX(', html)
-                    # Net.WebClient should not appear as a literal
+                    # Net.WebClient should not appear as a contiguous literal
                     self.assertNotIn('Net.WebClient', html)
-                    # DownloadString should not appear as a literal
+                    # DownloadString should not appear as a contiguous literal
                     self.assertNotIn('DownloadString', html)
+                    # No '+' concatenation (evades ps_obfuscated_loader)
+                    self.assertNotIn("'+'", html)
                     # But the URL is still there
                     self.assertIn('test.example.com', html)
+                    # Uses -f format operator for string building
+                    self.assertIn('-f', html)
                     # Uses scriptblock execution
                     self.assertIn('scriptblock', html)
-                    # Uses string concatenation for class name
-                    self.assertIn("'Net'+'.Web'+'Client'", html)
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
