@@ -530,7 +530,7 @@ class FacilitatorTests(unittest.TestCase):
                     self.assertFalse(data['flags']['amsi'])
                     result = (script_dir / 'install.ps1').read_text()
                     self.assertNotIn('Start-Process', result)
-                    self.assertIn("'{0}{1}'-f'Start-Proc','ess'", result)
+                    self.assertIn("& ('{0}{1}'-f'Start-Proc','ess')", result)
                     # Revert
                     body = json.dumps({'level': 'off'}).encode()
                     req = Request(base + '/api/evasion', data=body,

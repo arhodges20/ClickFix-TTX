@@ -352,12 +352,12 @@ def _string_break_ps1(text):
     does not match generic obfuscation detectors that flag ('x'+'y') patterns.
     """
     replacements = [
-        ('Invoke-WebRequest', "('{0}{1}'-f'Invoke-Web','Request')"),
-        ('Invoke-RestMethod', "('{0}{1}'-f'Invoke-Rest','Method')"),
+        ('Invoke-WebRequest', "& ('{0}{1}'-f'Invoke-Web','Request')"),
+        ('Invoke-RestMethod', "& ('{0}{1}'-f'Invoke-Rest','Method')"),
         ('DownloadString', "('{0}{1}'-f'Download','String')"),
         ('DownloadFile', "('{0}{1}'-f'Download','File')"),
-        ('Start-Process', "('{0}{1}'-f'Start-Proc','ess')"),
-        ('Invoke-Expression', "('{0}{1}'-f'Invoke-Exp','ression')"),
+        ('Start-Process', "& ('{0}{1}'-f'Start-Proc','ess')"),
+        ('Invoke-Expression', "& ('{0}{1}'-f'Invoke-Exp','ression')"),
         ('Net.WebClient', "('{0}{1}'-f'Net.Web','Client')"),
     ]
     for original, replacement in replacements:
