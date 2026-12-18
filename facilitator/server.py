@@ -19,6 +19,9 @@ ROOT = Path(os.getenv('TTX_ROOT', '/var/www/html/ttx'))
 SOURCE = Path(os.getenv('TTX_SOURCE', '/opt/ttx/rmm'))
 ACCESS_LOG = Path(os.getenv('TTX_ACCESS_LOG', '/var/log/nginx/ttx-access.log'))
 PAGE = Path(__file__).with_name('index.html')
+THEME = Path(__file__).with_name('theme.css')
+MASCOT = Path(__file__).with_name('mascot.png')
+FAVICON = Path(__file__).with_name('favicon.png')
 REQUEST = re.compile(r'\[([^]]+)\] "GET ([^ ]+) HTTP/[^"]+" (\d+)')
 
 # Serialise tool switches so two overlapping POSTs can't corrupt the served copy
@@ -450,6 +453,12 @@ class Handler(BaseHTTPRequestHandler):
         route = urlsplit(self.path).path
         if route == '/':
             self.send(PAGE.read_bytes(), 'text/html; charset=utf-8')
+        elif route == '/theme.css':
+            self.send(THEME.read_bytes(), 'text/css; charset=utf-8')
+        elif route == '/mascot.png':
+            self.send(MASCOT.read_bytes(), 'image/png')
+        elif route == '/favicon.png':
+            self.send(FAVICON.read_bytes(), 'image/png')
         elif route == '/api/status':
             self.send(json.dumps(status()).encode(), 'application/json')
         elif route == '/api/events':

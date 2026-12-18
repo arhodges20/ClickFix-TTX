@@ -12,6 +12,29 @@ from facilitator import prepare, server
 
 
 class FacilitatorTests(unittest.TestCase):
+    def test_dashboard_serves_theme_and_mascot(self):
+        httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            base = f'http://127.0.0.1:{httpd.server_port}'
+            with urlopen(base + '/') as response:
+                page = response.read().decode()
+            self.assertIn('href="/favicon.png"', page)
+            self.assertIn('href="/theme.css"', page)
+            with urlopen(base + '/theme.css') as response:
+                self.assertEqual(response.headers.get_content_type(), 'text/css')
+                self.assertIn(b'.participant-link', response.read())
+            with urlopen(base + '/mascot.png') as response:
+                self.assertEqual(response.headers.get_content_type(), 'image/png')
+                self.assertEqual(response.read(8), b'\x89PNG\r\n\x1a\n')
+            with urlopen(base + '/favicon.png') as response:
+                self.assertEqual(response.headers.get_content_type(), 'image/png')
+                self.assertEqual(response.read(8), b'\x89PNG\r\n\x1a\n')
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
     def test_beacon_parser_ignores_other_requests(self):
         self.assertIsNone(server.parse_event('GET /ttx/ HTTP/1.1'))
         line = '1.2.3.4 - [26/Oct/2026:14:33:23 +0000] "GET /beacon?s=stage1-start&h=WIN-LAB1&u=Administrator HTTP/1.1" 404 153 "PowerShell"'

@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TTX Facilitator</title>
+<title>ClickFix TTX · Facilitator</title>
+<link rel="icon" type="image/png" href="/favicon.png">
 <style>
 /* ── Reset & foundations ─────────────────────────────────────────── */
 :root {
@@ -432,6 +433,7 @@ tr:hover .id-cell .copy-id { opacity: 1 }
   color: var(--text-muted);
 }
 </style>
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body>
 
@@ -440,11 +442,9 @@ tr:hover .id-cell .copy-id { opacity: 1 }
   <div class="shell topbar-inner">
     <div class="brand">
       <div class="brand-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-        </svg>
+        <img src="/mascot.png" alt="">
       </div>
-      TTX Facilitator
+      <span class="brand-copy"><strong>ClickFix TTX</strong><small>Facilitator</small></span>
     </div>
     <div class="topbar-right">
       <div class="tab-bar">
@@ -459,10 +459,6 @@ tr:hover .id-cell .copy-id { opacity: 1 }
           Settings
         </button>
       </div>
-      <div class="topbar-meta">
-        <span class="pulse"></span>
-        <span>Live · refreshes every 3s</span>
-      </div>
     </div>
   </div>
 </nav>
@@ -474,6 +470,17 @@ tr:hover .id-cell .copy-id { opacity: 1 }
        ════════════════════════════════════════════════════════════════ -->
   <div class="tab-page active" id="tabDashboard">
 
+    <div class="page-intro">
+      <div><div class="eyebrow">Exercise workspace</div><h1>Overview</h1><p>Participant activity and module progress in one place.</p></div>
+      <div class="live-pill"><span class="pulse"></span> Live feed · 3s refresh</div>
+    </div>
+
+    <div class="participant-link">
+      <span class="link-icon" aria-hidden="true">↗</span>
+      <div class="link-details"><strong>Participant page</strong><span id="url">Loading…</span></div>
+      <button class="btn btn-secondary" id="urlCopy" type="button" aria-label="Copy participant URL">Copy link</button>
+    </div>
+
     <!-- ── Stat cards ─────────────────────────────────────────────── -->
     <div class="stats">
       <div class="stat">
@@ -481,17 +488,8 @@ tr:hover .id-cell .copy-id { opacity: 1 }
         <div class="stat-value" id="tool">Loading…</div>
       </div>
       <div class="stat">
-        <div class="stat-label">Payload</div>
+        <div class="stat-label">Payload status</div>
         <div class="stat-value" id="payload">Loading…</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">Participant URL</div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <div class="stat-value mono" id="url" style="flex:1">Loading…</div>
-          <button class="cred-copy" id="urlCopy" title="Copy URL" style="flex-shrink:0">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
-          </button>
-        </div>
       </div>
       <div class="stat">
         <div class="stat-label">Machines seen</div>
@@ -522,7 +520,7 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       </div>
       <div id="hostEmpty" class="empty-state">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
-        <div>No hosts ready for connection yet</div>
+        <div>No hosts have reported in yet</div>
       </div>
     </div>
 
@@ -604,8 +602,13 @@ tr:hover .id-cell .copy-id { opacity: 1 }
        ════════════════════════════════════════════════════════════════ -->
   <div class="tab-page" id="tabSettings">
 
+    <div class="page-intro">
+      <div><div class="eyebrow">Exercise workspace</div><h1>Settings</h1><p>Configure the active module and presentation of the exercise.</p></div>
+      <div class="live-pill"><span class="pulse"></span> Live feed · 3s refresh</div>
+    </div>
+
     <!-- ── RMM Module ─────────────────────────────────────────────── -->
-    <div class="section" style="margin-top:24px">
+    <div class="section">
       <div class="section-head">
         <div class="section-title">
           <span class="icon icon-blue">
@@ -614,11 +617,11 @@ tr:hover .id-cell .copy-id { opacity: 1 }
               <path d="M15 19l2 2 4-4"/>
             </svg>
           </span>
-          RMM Module
+          Active module
         </div>
       </div>
       <div class="section-body">
-        <p>Select which remote-access tool victims receive. Switching takes effect immediately — the next payload download uses the new module.</p>
+        <p>Select the module for the next payload download.</p>
         <div class="switch-row">
           <select id="rmmSelect"><option value="">Loading tools…</option></select>
           <button class="btn btn-primary" id="rmmSwitch">Switch module</button>
@@ -637,11 +640,12 @@ tr:hover .id-cell .copy-id { opacity: 1 }
               <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
             </svg>
           </span>
-          Deployment Variables
+          Deployment variables
         </div>
+        <span class="section-meta">Built-in modules</span>
       </div>
       <div class="section-body">
-        <p>Edit credentials and connection details baked into the dropped scripts. Changes rebake served files immediately — no need to SSH in or edit <code>.env</code>.</p>
+        <p>These six values remain visible when the active module changes. Saving regenerates the served scripts.</p>
         <div class="config-grid" id="configGrid"></div>
         <div class="config-actions">
           <button class="btn btn-primary" id="configSave">Save &amp; rebake</button>
@@ -650,6 +654,7 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       </div>
     </div>
 
+    <div class="exercise-options">
     <!-- ── Script Difficulty ───────────────────────────────────────── -->
     <div class="section">
       <div class="section-head" style="border-bottom:none">
@@ -659,7 +664,7 @@ tr:hover .id-cell .copy-id { opacity: 1 }
               <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
             </svg>
           </span>
-          Script Difficulty
+          Script difficulty
         </div>
         <div class="setting-row">
           <div>
@@ -684,7 +689,7 @@ tr:hover .id-cell .copy-id { opacity: 1 }
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             </svg>
           </span>
-          Evasion Level
+          Evasion level
         </div>
         <div class="setting-row">
           <div>
@@ -699,6 +704,7 @@ tr:hover .id-cell .copy-id { opacity: 1 }
         </div>
       </div>
     </div>
+    </div><!-- /exercise-options -->
 
   </div><!-- /tabSettings -->
 
@@ -848,11 +854,9 @@ byId('urlCopy').addEventListener('click', () => {
   if (!url || url === 'Loading\u2026' || url === 'Starting\u2026') return;
   const btn = byId('urlCopy');
   navigator.clipboard.writeText(url).then(() => {
-    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>';
-    btn.style.color = 'var(--green)';
+    btn.textContent = 'Copied';
     setTimeout(() => {
-      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
-      btn.style.color = '';
+      btn.textContent = 'Copy link';
     }, 1500);
   });
 });
@@ -949,7 +953,23 @@ async function loadConfig() {
 
 function renderConfig() {
   configGrid.replaceChildren();
+  const groups = new Map();
+  const groupNames = {
+    rustdesk: 'RustDesk',
+    splashtop: 'Splashtop',
+    simplebeacon: 'Beaconator',
+  };
   for (const v of configVars) {
+    if (!groups.has(v.tool)) {
+      const group = document.createElement('div');
+      group.className = 'config-group';
+      group.dataset.tool = v.tool;
+      const heading = document.createElement('h3');
+      heading.textContent = groupNames[v.tool] || v.tool;
+      group.append(heading);
+      groups.set(v.tool, group);
+      configGrid.append(group);
+    }
     const field = document.createElement('div');
     field.className = 'config-field';
     field.dataset.tool = v.tool;
@@ -963,7 +983,7 @@ function renderConfig() {
     input.value = v.value;
     input.placeholder = 'not set';
     field.append(label, input);
-    configGrid.append(field);
+    groups.get(v.tool).append(field);
   }
 }
 
