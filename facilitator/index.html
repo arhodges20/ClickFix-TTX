@@ -675,6 +675,31 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       </div>
     </div>
 
+    <!-- ── Evasion Level ──────────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head" style="border-bottom:none">
+        <div class="section-title">
+          <span class="icon" style="background:rgba(239,68,68,.1);color:#ef4444">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </span>
+          Evasion Level
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Endpoint evasion</div>
+            <div class="setting-desc">Add anti-detection techniques to dropped scripts (AMSI bypass, path masquerade, ETW patch)</div>
+          </div>
+          <select id="evasion">
+            <option value="off">Off</option>
+            <option value="standard">Standard — AMSI bypass, WebClient, path masquerade</option>
+            <option value="full">Full — + jitter, ETW patch</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
   </div><!-- /tabSettings -->
 
   <div class="footer">ClickFix TTX · Facilitator Dashboard</div>
@@ -782,6 +807,40 @@ diffSelect.addEventListener('change', async () => {
 });
 
 loadDifficulty();
+
+/* ── Evasion selector ────────────────────────────────────────── */
+const evasionSelect = byId('evasion');
+let currentEvasion = 'off';
+
+async function loadEvasion() {
+  try {
+    const res = await fetch('/api/evasion');
+    if (!res.ok) return;
+    const data = await res.json();
+    currentEvasion = data.level;
+    evasionSelect.value = data.level;
+  } catch(_){}
+}
+
+evasionSelect.addEventListener('change', async () => {
+  const want = evasionSelect.value;
+  const prev = currentEvasion;
+  evasionSelect.disabled = true;
+  try {
+    const res = await fetch('/api/evasion', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({level: want}),
+    });
+    const data = await res.json();
+    if (data.ok) { currentEvasion = data.level; evasionSelect.value = data.level; }
+    else evasionSelect.value = prev;
+  } catch(_) {
+    evasionSelect.value = prev;
+  }
+  evasionSelect.disabled = false;
+});
+
+loadEvasion();
 
 /* ── URL copy button ─────────────────────────────────────────── */
 byId('urlCopy').addEventListener('click', () => {
