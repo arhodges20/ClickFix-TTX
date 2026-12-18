@@ -695,6 +695,7 @@ document.addEventListener('keydown', e => {
   if (k === 'f' && !e.ctrlKey && !e.altKey && !e.metaKey){
     facPanel.classList.toggle('open');
     facTab.classList.toggle('open');
+    if (facPanel.classList.contains('open')) lazyLoadFacApi();
     return;
   }
   if (e.key === 'Escape' && facPanel.classList.contains('open')){
@@ -722,6 +723,7 @@ function markStepDone(idx, msg){
 facTab.addEventListener('click', () => {
   facPanel.classList.add('open');
   facTab.classList.add('open');
+  lazyLoadFacApi();
 });
 
 document.getElementById('facApply').addEventListener('click', () => {
@@ -805,7 +807,12 @@ document.getElementById('facRmmSwitch').addEventListener('click', async () => {
   document.getElementById('facRmmSwitch').disabled = false;
 });
 
-loadRmmTools();
+let facApiLoaded = false;
+function lazyLoadFacApi(){
+  if (facApiLoaded) return;
+  facApiLoaded = true;
+  loadRmmTools();
+}
 
 /* boot */
 log('info', 'Console ready — the device is armed. Any click copies the payload.');
