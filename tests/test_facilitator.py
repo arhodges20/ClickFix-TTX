@@ -1,5 +1,7 @@
+import base64
 import os
 from pathlib import Path
+import re
 import tempfile
 import threading
 from urllib.request import urlopen, Request
@@ -472,10 +474,16 @@ class FacilitatorTests(unittest.TestCase):
                         data = json.load(response)
                     self.assertTrue(data['ok'])
                     html = (root / 'index.html').read_text()
-                    self.assertIn('msiInit', html)
-                    self.assertIn('Net.WebClient', html)
+                    # Standard evasion uses -enc to avoid interpolation
+                    self.assertIn('-enc ', html)
                     self.assertNotIn('iwr ', html)
-                    self.assertIn('test.example.com', html)
+                    # Decode the base64 payload and verify AMSI bypass cradle
+                    enc_m = re.search(r'-enc\s+([A-Za-z0-9+/=]+)', html)
+                    self.assertIsNotNone(enc_m)
+                    decoded = base64.b64decode(enc_m.group(1)).decode('utf-16-le')
+                    self.assertIn('msiInit', decoded)
+                    self.assertIn('Net.WebClient', decoded)
+                    self.assertIn('test.example.com', decoded)
                     # Switch to full — adds ETW patch + cradle obfuscation
                     body = json.dumps({'level': 'full'}).encode()
                     req = Request(base + '/api/evasion', data=body,
@@ -483,10 +491,15 @@ class FacilitatorTests(unittest.TestCase):
                     with urlopen(req) as response:
                         json.load(response)
                     html = (root / 'index.html').read_text()
-                    self.assertIn('PSEtwLogProvider', html)
-                    # Cradle obfuscation breaks the literal patterns
+                    self.assertIn('-enc ', html)
+                    # Literals should not appear in raw HTML
                     self.assertNotIn('IEX(', html)
-                    self.assertIn('scriptblock', html)
+                    self.assertNotIn('PSEtwLogProvider', html)
+                    # Decode and verify full evasion content
+                    enc_m = re.search(r'-enc\s+([A-Za-z0-9+/=]+)', html)
+                    decoded = base64.b64decode(enc_m.group(1)).decode('utf-16-le')
+                    self.assertIn('PSEtwLogProvider', decoded)
+                    self.assertIn('scriptblock', decoded)
                     # Revert to off — restores original iwr format
                     body = json.dumps({'level': 'off'}).encode()
                     req = Request(base + '/api/evasion', data=body,
@@ -573,18 +586,19 @@ class FacilitatorTests(unittest.TestCase):
                         data = json.load(response)
                     self.assertTrue(data['ok'])
                     html = (root / 'index.html').read_text()
-                    # IEX( should not appear as a literal
+                    # Evasion cradles use -enc to avoid interpolation issues
+                    self.assertIn('-enc ', html)
+                    # Literals should not appear in the raw HTML
                     self.assertNotIn('IEX(', html)
-                    # Net.WebClient should not appear as a literal
                     self.assertNotIn('Net.WebClient', html)
-                    # DownloadString should not appear as a literal
                     self.assertNotIn('DownloadString', html)
-                    # But the URL is still there
-                    self.assertIn('test.example.com', html)
-                    # Uses scriptblock execution
-                    self.assertIn('scriptblock', html)
-                    # Uses format operator for class name
-                    self.assertIn("'Net.Web','Client'", html)
+                    # Decode the base64 payload and verify the obfuscated content
+                    enc_m = re.search(r'-enc\s+([A-Za-z0-9+/=]+)', html)
+                    self.assertIsNotNone(enc_m)
+                    decoded = base64.b64decode(enc_m.group(1)).decode('utf-16-le')
+                    self.assertIn('test.example.com', decoded)
+                    self.assertIn('scriptblock', decoded)
+                    self.assertIn("'Net.Web','Client'", decoded)
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
