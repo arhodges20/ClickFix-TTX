@@ -715,6 +715,42 @@ tr:hover .id-cell .copy-id { opacity: 1 }
 const byId = id => document.getElementById(id);
 let currentToolId = '';
 
+/* ── Clipboard helper (works on plain HTTP via legacy fallback) ──── */
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch(_){}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch(_){ return false; }
+}
+
+function flashBtn(btn, ok, origText) {
+  btn.textContent = ok ? 'Copied!' : 'Copy failed';
+  btn.style.color = ok ? 'var(--green)' : 'var(--red)';
+  setTimeout(() => { btn.textContent = origText; btn.style.color = ''; }, 1500);
+}
+
+const SVG_COPY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+const SVG_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+const SVG_X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
+function flashIcon(btn, ok) {
+  btn.innerHTML = ok ? SVG_CHECK : SVG_X;
+  btn.style.color = ok ? 'var(--green)' : 'var(--red)';
+  setTimeout(() => { btn.innerHTML = SVG_COPY; btn.style.color = ''; }, 1500);
+}
+
 /* ── Tab switching ───────────────────────────────────────────────── */
 document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -849,16 +885,11 @@ evasionSelect.addEventListener('change', async () => {
 loadEvasion();
 
 /* ── URL copy button ─────────────────────────────────────────── */
-byId('urlCopy').addEventListener('click', () => {
+byId('urlCopy').addEventListener('click', async () => {
   const url = byId('url').textContent;
   if (!url || url === 'Loading\u2026' || url === 'Starting\u2026') return;
-  const btn = byId('urlCopy');
-  navigator.clipboard.writeText(url).then(() => {
-    btn.textContent = 'Copied';
-    setTimeout(() => {
-      btn.textContent = 'Copy link';
-    }, 1500);
-  });
+  const ok = await copyText(url);
+  flashBtn(byId('urlCopy'), ok, 'Copy link');
 });
 
 /* ── Credentials (masked values with reveal toggle) ───────────── */
@@ -919,15 +950,9 @@ function renderCredentials() {
     copy.className = 'cred-copy';
     copy.title = 'Copy to clipboard';
     copy.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
-    copy.addEventListener('click', () => {
-      navigator.clipboard.writeText(field.value).then(() => {
-        copy.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
-        copy.style.color = 'var(--green)';
-        setTimeout(() => {
-          copy.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
-          copy.style.color = '';
-        }, 1500);
-      });
+    copy.addEventListener('click', async () => {
+      const ok = await copyText(field.value);
+      flashIcon(copy, ok);
     });
 
     row.append(label, value, toggle, copy);
@@ -1125,15 +1150,9 @@ async function refresh(){
         copyBtn.className = 'copy-id';
         copyBtn.title = 'Copy ID';
         copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
-        copyBtn.addEventListener('click', () => {
-          navigator.clipboard.writeText(p.id).then(() => {
-            copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>';
-            copyBtn.style.color = 'var(--green)';
-            setTimeout(() => {
-              copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
-              copyBtn.style.color = '';
-            }, 1500);
-          });
+        copyBtn.addEventListener('click', async () => {
+          const ok = await copyText(p.id);
+          flashIcon(copyBtn, ok);
         });
         idCell.append(idText, copyBtn);
         tdConnId.append(idCell);
