@@ -109,6 +109,33 @@ def status():
     return {'tool': tool, 'tool_id': tool_id, 'url': url, 'payload_ready': ready}
 
 
+def credentials():
+    """Return the connection credentials for the active tool from env vars."""
+    st = status()
+    tool_id = st.get('tool_id', '')
+    creds = {'tool_id': tool_id, 'fields': []}
+    if tool_id == 'rustdesk':
+        creds['fields'].append({
+            'label': 'Unattended password',
+            'value': os.getenv('RUSTDESK_PASSWORD', ''),
+        })
+    elif tool_id == 'splashtop':
+        creds['fields'].append({
+            'label': 'Deployment code',
+            'value': os.getenv('SPLASHTOP_DCODE', ''),
+        })
+    elif tool_id == 'simplebeacon':
+        creds['fields'].append({
+            'label': 'C2 server',
+            'value': os.getenv('BEACONATOR_SERVER', ''),
+        })
+        creds['fields'].append({
+            'label': 'C2 port',
+            'value': os.getenv('BEACONATOR_PORT', '5074'),
+        })
+    return creds
+
+
 def switch_tool(new_tool_id):
     """Switch the active RMM module at runtime.
 
@@ -191,6 +218,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send(json.dumps(events()).encode(), 'application/json')
         elif route == '/api/tools':
             self.send(json.dumps(available_tools()).encode(), 'application/json')
+        elif route == '/api/credentials':
+            self.send(json.dumps(credentials()).encode(), 'application/json')
         elif route == '/api/export.csv':
             output = StringIO()
             writer = csv.DictWriter(output, fieldnames=['time', 'host', 'user', 'stage'])
