@@ -332,6 +332,44 @@ tr:hover .id-cell .copy-id { opacity: 1 }
 .chip-ready { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border) }
 .icon-purple { background: rgba(168,85,247,.1); color: #a855f7 }
 
+/* ── Toggle switch ──────────────────────────────────────────────── */
+.toggle {
+  position: relative;
+  display: inline-block;
+  width: 40px; height: 22px;
+  flex-shrink: 0;
+}
+.toggle input { opacity: 0; width: 0; height: 0; position: absolute }
+.toggle-slider {
+  position: absolute; cursor: pointer; inset: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  transition: all .2s;
+}
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  height: 16px; width: 16px;
+  left: 2px; bottom: 2px;
+  background: var(--text-dim);
+  border-radius: 50%;
+  transition: all .2s;
+}
+.toggle input:checked + .toggle-slider {
+  background: var(--amber);
+  border-color: var(--amber);
+}
+.toggle input:checked + .toggle-slider::before {
+  transform: translateX(18px);
+  background: #fff;
+}
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.setting-label { font: 600 13px var(--sans); color: var(--text) }
+.setting-desc { font: 400 12px var(--sans); color: var(--text-dim); margin-top: 2px }
+
 /* ── Error ───────────────────────────────────────────────────────── */
 #error { color: var(--red); font: 400 12px var(--mono); min-height: 0; padding: 0 20px }
 #error:empty { display: none }
@@ -385,6 +423,30 @@ tr:hover .id-cell .copy-id { opacity: 1 }
     <div class="stat">
       <div class="stat-label">Machines seen</div>
       <div class="stat-value" id="machines">0</div>
+    </div>
+  </div>
+
+  <!-- ── Exercise Settings ──────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-head" style="border-bottom:none">
+      <div class="section-title">
+        <span class="icon icon-amber">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+          </svg>
+        </span>
+        Exercise Settings
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Hard Mode</div>
+          <div class="setting-desc">Strip comments from dropped scripts to increase analysis difficulty</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="hardMode">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
     </div>
   </div>
 
@@ -570,6 +632,37 @@ byId('rmmSwitch').addEventListener('click', async () => {
 });
 
 loadTools();
+
+/* ── Difficulty toggle ───────────────────────────────────────── */
+const hardToggle = byId('hardMode');
+
+async function loadDifficulty() {
+  try {
+    const res = await fetch('/api/difficulty');
+    if (!res.ok) return;
+    const data = await res.json();
+    hardToggle.checked = data.hard_mode;
+  } catch(_){}
+}
+
+hardToggle.addEventListener('change', async () => {
+  const want = hardToggle.checked;
+  hardToggle.disabled = true;
+  try {
+    const res = await fetch('/api/difficulty', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({hard_mode: want}),
+    });
+    const data = await res.json();
+    if (data.ok) hardToggle.checked = data.hard_mode;
+    else hardToggle.checked = !want;
+  } catch(_) {
+    hardToggle.checked = !want;
+  }
+  hardToggle.disabled = false;
+});
+
+loadDifficulty();
 
 /* ── Credentials (masked values with reveal toggle) ───────────── */
 const credContainer = byId('credentialsContainer');
