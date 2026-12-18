@@ -151,6 +151,47 @@ class FacilitatorTests(unittest.TestCase):
                     httpd.shutdown()
                     httpd.server_close()
 
+    def test_difficulty_toggle_strips_and_restores_comments(self):
+        """POST /api/difficulty strips comments when hard_mode is on and restores them off."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            script_dir = root / 'rmm' / 'alpha'
+            script_dir.mkdir(parents=True)
+            original = "# This is a comment\n$Tool = 'alpha'\n# Another comment\nBeacon 'test'\n"
+            (script_dir / 'install.ps1').write_text(original)
+            with patch.object(server, 'ROOT', root), patch.object(server, '_hard_mode', False):
+                httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
+                thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    base = f'http://127.0.0.1:{httpd.server_port}'
+                    # Enable hard mode
+                    body = json.dumps({'hard_mode': True}).encode()
+                    req = Request(base + '/api/difficulty', data=body,
+                                  headers={'Content-Type': 'application/json'})
+                    with urlopen(req) as response:
+                        data = json.load(response)
+                    self.assertTrue(data['ok'])
+                    self.assertTrue(data['hard_mode'])
+                    stripped = (script_dir / 'install.ps1').read_text()
+                    self.assertNotIn('# This is a comment', stripped)
+                    self.assertIn("$Tool = 'alpha'", stripped)
+                    self.assertIn("Beacon 'test'", stripped)
+                    # Disable hard mode
+                    body = json.dumps({'hard_mode': False}).encode()
+                    req = Request(base + '/api/difficulty', data=body,
+                                  headers={'Content-Type': 'application/json'})
+                    with urlopen(req) as response:
+                        data = json.load(response)
+                    self.assertFalse(data['hard_mode'])
+                    restored = (script_dir / 'install.ps1').read_text()
+                    self.assertEqual(restored, original)
+                    self.assertFalse((script_dir / 'install.ps1.orig').exists())
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+                    server._hard_mode = False
+
     def test_cors_preflight(self):
         """OPTIONS requests return CORS headers for the in-page console."""
         with tempfile.TemporaryDirectory() as temporary:

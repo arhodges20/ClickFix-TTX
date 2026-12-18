@@ -20,6 +20,53 @@ REQUEST = re.compile(r'\[([^]]+)\] "GET ([^ ]+) HTTP/[^"]+" (\d+)')
 # Serialise tool switches so two overlapping POSTs can't corrupt the served copy
 _switch_lock = threading.Lock()
 
+# Hard-mode state: when True, served .ps1 files have comments stripped
+_hard_mode = False
+
+
+def _strip_ps1_comments(text):
+    """Remove PowerShell comments (full-line and block) from script text."""
+    text = re.sub(r'<#.*?#>', '', text, flags=re.DOTALL)
+    lines = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith('#'):
+            continue
+        if not stripped:
+            continue
+        lines.append(line)
+    return '\n'.join(lines) + '\n' if lines else ''
+
+
+def _ps1_files():
+    """Return all .ps1 files under ROOT."""
+    return list(ROOT.glob('**/*.ps1'))
+
+
+def _apply_hard_mode():
+    """Strip comments from all served .ps1 files, backing up originals."""
+    for ps1 in _ps1_files():
+        orig = ps1.with_suffix('.ps1.orig')
+        if not orig.exists():
+            orig.write_text(ps1.read_text())
+        stripped = _strip_ps1_comments(orig.read_text())
+        ps1.write_text(stripped)
+
+
+def _revert_hard_mode():
+    """Restore original .ps1 files from backups."""
+    for ps1 in _ps1_files():
+        orig = ps1.with_suffix('.ps1.orig')
+        if orig.exists():
+            ps1.write_text(orig.read_text())
+            orig.unlink()
+
+
+def _clear_orig_files():
+    """Remove stale .orig backups after a tool switch regenerates files."""
+    for orig in ROOT.glob('**/*.ps1.orig'):
+        orig.unlink()
+
 
 def parse_event(line):
     match = REQUEST.search(line)
@@ -175,6 +222,11 @@ def switch_tool(new_tool_id):
                     check=True, capture_output=True, text=True,
                 )
 
+            # Re-apply hard mode to the freshly generated files
+            _clear_orig_files()
+            if _hard_mode:
+                _apply_hard_mode()
+
             return True, f'Switched to {new_tool_id}'
         except subprocess.CalledProcessError as exc:
             detail = (exc.stderr or exc.stdout or str(exc)).strip()
@@ -220,6 +272,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send(json.dumps(available_tools()).encode(), 'application/json')
         elif route == '/api/credentials':
             self.send(json.dumps(credentials()).encode(), 'application/json')
+        elif route == '/api/difficulty':
+            self.send(json.dumps({'hard_mode': _hard_mode}).encode(), 'application/json')
         elif route == '/api/export.csv':
             output = StringIO()
             writer = csv.DictWriter(output, fieldnames=['time', 'host', 'user', 'stage'])
@@ -245,6 +299,22 @@ class Handler(BaseHTTPRequestHandler):
                 return
             ok, message = switch_tool(tool_id)
             self.send(json.dumps({'ok': ok, 'error': '' if ok else message, 'message': message}).encode(), 'application/json')
+        elif route == '/api/difficulty':
+            length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(length) if length else b'{}'
+            try:
+                data = json.loads(body)
+            except (json.JSONDecodeError, ValueError):
+                self.send(json.dumps({'ok': False, 'error': 'Invalid JSON'}).encode(), 'application/json')
+                return
+            global _hard_mode
+            want_hard = bool(data.get('hard_mode', False))
+            if want_hard and not _hard_mode:
+                _apply_hard_mode()
+            elif not want_hard and _hard_mode:
+                _revert_hard_mode()
+            _hard_mode = want_hard
+            self.send(json.dumps({'ok': True, 'hard_mode': _hard_mode}).encode(), 'application/json')
         else:
             self.send_error(404)
 
