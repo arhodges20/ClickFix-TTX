@@ -420,6 +420,41 @@ tr:hover .id-cell .copy-id { opacity: 1 }
 .config-msg.ok  { color: var(--green) }
 .config-msg.err { color: var(--red) }
 
+/* ── Evasion checkboxes ─────────────────────────────────────────── */
+.evasion-presets {
+  display: flex; gap: 6px;
+}
+.btn-sm { padding: 5px 12px; font-size: 12px }
+.btn-sm.active {
+  background: var(--accent); color: #fff; border-color: var(--accent);
+}
+.evasion-grid {
+  display: grid; gap: 10px;
+}
+.evasion-toggle-row {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color .15s;
+}
+.evasion-toggle-row:hover { border-color: var(--border-hi) }
+.evasion-toggle-row input[type=checkbox] {
+  margin-top: 2px; flex-shrink: 0;
+  accent-color: var(--accent);
+  width: 16px; height: 16px;
+}
+.evasion-status {
+  margin-top: 10px;
+  font: 400 12px var(--mono);
+  color: var(--text-dim);
+  min-height: 18px;
+}
+.evasion-status.ok { color: var(--green) }
+.evasion-status.err { color: var(--red) }
+
 /* ── Error ───────────────────────────────────────────────────────── */
 #error { color: var(--red); font: 400 12px var(--mono); min-height: 0; padding: 0 20px }
 #error:empty { display: none }
@@ -680,28 +715,55 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       </div>
     </div>
 
-    <!-- ── Evasion Level ──────────────────────────────────────────── -->
+    <!-- ── Evasion Techniques ──────────────────────────────────────── -->
     <div class="section">
-      <div class="section-head" style="border-bottom:none">
+      <div class="section-head">
         <div class="section-title">
           <span class="icon" style="background:rgba(239,68,68,.1);color:#ef4444">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             </svg>
           </span>
-          Evasion level
+          Evasion techniques
         </div>
-        <div class="setting-row">
-          <div>
-            <div class="setting-label">Endpoint evasion</div>
-            <div class="setting-desc">Add anti-detection techniques to dropped scripts (AMSI bypass, path masquerade, ETW patch)</div>
-          </div>
-          <select id="evasion">
-            <option value="off">Off</option>
-            <option value="standard">Standard — AMSI bypass, WebClient, path masquerade</option>
-            <option value="full">Full — + jitter, ETW patch</option>
-          </select>
+        <div class="evasion-presets">
+          <button class="btn btn-secondary btn-sm" data-preset="off">All off</button>
+          <button class="btn btn-secondary btn-sm" data-preset="standard">Standard</button>
+          <button class="btn btn-secondary btn-sm" data-preset="full">Full</button>
         </div>
+      </div>
+      <div class="section-body">
+        <div class="evasion-grid">
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="evAmsi">
+            <div>
+              <div class="setting-label">AMSI bypass</div>
+              <div class="setting-desc">Patches AmsiScanBuffer before execution to prevent runtime scanning</div>
+            </div>
+          </label>
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="evEtw">
+            <div>
+              <div class="setting-label">ETW patch</div>
+              <div class="setting-desc">Disables Event Tracing for Windows to evade log-based detections. Adds random jitter delay</div>
+            </div>
+          </label>
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="evCradle">
+            <div>
+              <div class="setting-label">Cradle obfuscation</div>
+              <div class="setting-desc">Breaks IEX / Net.WebClient / DownloadString patterns in the clipboard command to evade static regex rules</div>
+            </div>
+          </label>
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="evStrings">
+            <div>
+              <div class="setting-label">String splitting</div>
+              <div class="setting-desc">Splits well-known cmdlet names via concatenation in dropped .ps1 scripts to defeat signature scanning</div>
+            </div>
+          </label>
+        </div>
+        <div class="evasion-status" id="evasionStatus"></div>
       </div>
     </div>
     </div><!-- /exercise-options -->
@@ -850,36 +912,81 @@ diffSelect.addEventListener('change', async () => {
 
 loadDifficulty();
 
-/* ── Evasion selector ────────────────────────────────────────── */
-const evasionSelect = byId('evasion');
-let currentEvasion = 'off';
+/* ── Evasion technique toggles ──────────────────────────────── */
+const evCheckboxes = {
+  amsi: byId('evAmsi'),
+  etw: byId('evEtw'),
+  cradle: byId('evCradle'),
+  strings: byId('evStrings'),
+};
+const evasionStatus = byId('evasionStatus');
+let currentFlags = {amsi:false, etw:false, cradle:false, strings:false};
+
+const EVASION_PRESETS = {
+  off:       {amsi:false, etw:false, cradle:false, strings:false},
+  standard:  {amsi:true,  etw:false, cradle:false, strings:false},
+  full:      {amsi:true,  etw:true,  cradle:true,  strings:true},
+};
+
+function syncCheckboxes(flags) {
+  for (const [k, cb] of Object.entries(evCheckboxes)) cb.checked = flags[k];
+  currentFlags = {...flags};
+  updatePresetButtons();
+}
+
+function updatePresetButtons() {
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    const preset = EVASION_PRESETS[btn.dataset.preset];
+    const match = Object.keys(preset).every(k => preset[k] === currentFlags[k]);
+    btn.classList.toggle('active', match);
+  });
+}
+
+async function sendEvasionFlags(flags) {
+  evasionStatus.className = 'evasion-status';
+  evasionStatus.textContent = 'Applying\u2026';
+  try {
+    const res = await fetch('/api/evasion', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({flags}),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      syncCheckboxes(data.flags);
+      evasionStatus.className = 'evasion-status ok';
+      evasionStatus.textContent = '\u2713 ' + data.level;
+    } else {
+      evasionStatus.className = 'evasion-status err';
+      evasionStatus.textContent = data.error;
+    }
+  } catch(e) {
+    evasionStatus.className = 'evasion-status err';
+    evasionStatus.textContent = e.message;
+  }
+}
 
 async function loadEvasion() {
   try {
     const res = await fetch('/api/evasion');
     if (!res.ok) return;
     const data = await res.json();
-    currentEvasion = data.level;
-    evasionSelect.value = data.level;
+    syncCheckboxes(data.flags);
   } catch(_){}
 }
 
-evasionSelect.addEventListener('change', async () => {
-  const want = evasionSelect.value;
-  const prev = currentEvasion;
-  evasionSelect.disabled = true;
-  try {
-    const res = await fetch('/api/evasion', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({level: want}),
-    });
-    const data = await res.json();
-    if (data.ok) { currentEvasion = data.level; evasionSelect.value = data.level; }
-    else evasionSelect.value = prev;
-  } catch(_) {
-    evasionSelect.value = prev;
-  }
-  evasionSelect.disabled = false;
+for (const [key, cb] of Object.entries(evCheckboxes)) {
+  cb.addEventListener('change', () => {
+    const flags = {};
+    for (const [k, c] of Object.entries(evCheckboxes)) flags[k] = c.checked;
+    sendEvasionFlags(flags);
+  });
+}
+
+document.querySelectorAll('[data-preset]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const preset = EVASION_PRESETS[btn.dataset.preset];
+    if (preset) sendEvasionFlags({...preset});
+  });
 });
 
 loadEvasion();
