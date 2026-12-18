@@ -282,7 +282,7 @@ Get-ChildItem "$Pub\rmm-*.ps1" -Force | ForEach-Object { Remove-PathVerified $_.
 
 # ---- 7. ClickFix user-side evidence (all loaded user hives) -----------------
 Hdr 'Win+R RunMRU, PSReadLine history, clipboard, prefetch'
-$mruPattern = 'stage1\.ps1|rmm-\w+\.ps1|trycloudflare|iwr .*\| ?iex|WindowsVerification|SimpleBeacon|rustdesk|splashtop'
+$mruPattern = 'stage1\.ps1|rmm-\w+\.ps1|trycloudflare|iwr .*\| ?iex|mshta .*stage1\.hta|WindowsVerification|SimpleBeacon|rustdesk|splashtop'
 New-PSDrive -Name HKU -PSProvider Registry -Root HKEY_USERS | Out-Null
 foreach ($sid in (Get-ChildItem HKU:\ | Where-Object { $_.PSChildName -match '^S-1-5-21-[\d-]+$' })) {
   $mru = "HKU:\$($sid.PSChildName)\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU"

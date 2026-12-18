@@ -30,7 +30,7 @@ The first-stage script starts the loader in a separate process, so its later eve
 | [ttx/set-url.sh](ttx/set-url.sh) | Updates the served page and scripts with this session's participant tunnel URL; writes `.current-url`. |
 | `nginx` and [facilitator/server.py](facilitator/server.py) | Serve the participant content and read its event requests. The dashboard is separate on the Docker host's port 3000. |
 
-A live Settings change can regenerate served files, but a Windows file already downloaded by a participant may still contain the prior selection or values. Dashboard changes do not update `.env`; a container restart starts from `.env` again. Difficulty and evasion settings may also change the served script's appearance compared with its source file in the repository.
+A live Settings change can regenerate served files, but a Windows file already downloaded by a participant may still contain the prior selection or values. Dashboard changes do not update `.env`; a container restart starts from `.env` again. Difficulty and evasion settings may also change the served script's appearance compared with its source file in the repository. Weaponization toggles go further: they change how the served scripts execute on participant machines (ntdll unhooking, DLL mitigation policy on child processes, and an mshta-based first-stage cradle) rather than only how the scripts read.
 
 ## Participant chain: exact files and events
 
