@@ -70,6 +70,16 @@ From any VM on the lab network, open `http://DOCKER_HOST_IP:3000` in a browser, 
 
 The dashboard has no login or HTTPS, so keep port 3000 limited to your controlled lab network. The participant URL is a separate Cloudflare quick tunnel; it does not expose the dashboard.
 
+The **Settings** tab exposes three groups of toggles that change the served scripts at runtime without editing files or rebuilding the container:
+
+| Group | Toggles | Effect |
+| --- | --- | --- |
+| **Difficulty** | Normal / Hard / Extra-hard | Hard strips comments; extra-hard compresses the script body into a gzip+base64+IEX one-liner. |
+| **Evasion** | AMSI bypass, ETW patch, Cradle obfuscation, String break | Individual flags that add bypass stubs, obfuscate the download cradle, or replace detectable cmdlet names with format-operator expressions. |
+| **Weaponization** | Ntdll unhook, DLL mitigation, LOLBin cradle | Unhooking restores ntdll from disk, mitigation sets a DLL signing policy on child processes, and LOLBin switches the first-stage clipboard command from `powershell` to `mshta`. |
+
+Toggles can be combined freely. The ETW patch adds a random 30–120 second sleep at each stage; this is expected behavior, not a hang. Changes apply immediately to the next script download; a file already on the participant VM keeps its prior version.
+
 ### 6. Rehearse on the Windows VM
 
 Take a VM snapshot first. Open the participant URL shown in the logs or dashboard and follow the exercise prompt. The selected module determines what happens after the first stage:
