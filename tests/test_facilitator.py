@@ -343,9 +343,10 @@ class FacilitatorTests(unittest.TestCase):
                 'Start-Process powershell.exe -ArgumentList "-ExecutionPolicy Bypass -File $File"\n'
             )
             (script_dir / 'install.ps1').write_text(original)
+            saved = dict(server._evasion_flags)
             with patch.object(server, 'ROOT', root), \
-                 patch.object(server, '_difficulty', 'normal'), \
-                 patch.object(server, '_evasion', 'off'):
+                 patch.object(server, '_difficulty', 'normal'):
+                server._evasion_flags = {'amsi': False, 'etw': False, 'cradle': False, 'strings': False}
                 httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
                 thread.start()
@@ -363,7 +364,7 @@ class FacilitatorTests(unittest.TestCase):
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
-                    server._evasion = 'off'
+                    server._evasion_flags = saved
 
     def test_evasion_full_adds_jitter_and_etw(self):
         """POST /api/evasion level=full adds jitter and ETW patch."""
@@ -529,7 +530,7 @@ class FacilitatorTests(unittest.TestCase):
                     self.assertFalse(data['flags']['amsi'])
                     result = (script_dir / 'install.ps1').read_text()
                     self.assertNotIn('Start-Process', result)
-                    self.assertIn("'St'+'art-Proc'+'ess'", result)
+                    self.assertIn("'{0}{1}'-f'Start-Proc','ess'", result)
                     # Revert
                     body = json.dumps({'level': 'off'}).encode()
                     req = Request(base + '/api/evasion', data=body,
@@ -582,8 +583,8 @@ class FacilitatorTests(unittest.TestCase):
                     self.assertIn('test.example.com', html)
                     # Uses scriptblock execution
                     self.assertIn('scriptblock', html)
-                    # Uses string concatenation for class name
-                    self.assertIn("'Net'+'.Web'+'Client'", html)
+                    # Uses format operator for class name
+                    self.assertIn("'Net.Web','Client'", html)
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
