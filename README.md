@@ -1,7 +1,7 @@
 # ClickFix TTX lab
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/206f4512-f775-4e4d-bb35-044194a32997" alt="ClickFix training scenario: a participant at a laptop viewing a fake CAPTCHA" width="500">
+  <img src="mascot.png" alt="ClickFix TTX mascot" width="300">
 </p>
 
 This lab runs a fake CAPTCHA exercise with a facilitator dashboard. A participant follows the page's prompt on a Windows test VM. The lab records each reported stage and runs the tool module selected by the facilitator. The included modules are RustDesk, Splashtop Streamer, and a Beaconator C2 beacon.
