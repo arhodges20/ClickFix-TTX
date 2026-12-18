@@ -680,7 +680,7 @@ async function refresh(){
       const progress = machines.get(event.host);
       const stage = event.stage;
       if (stage === 'stage1-start') progress.stage = true;
-      if (stage.endsWith('-installed')) progress.module = 'Installed';
+      if (stage.endsWith('-installed') || stage.endsWith('-already-running')) progress.module = 'Installed';
       if (stage.endsWith('-notready') || stage.endsWith('-download-failed')) progress.module = 'Check log';
       if (stage === 'rustdesk-password-set') progress.password = 'Confirmed';
       if (stage === 'rustdesk-password-unverified') progress.password = 'Needs check';
