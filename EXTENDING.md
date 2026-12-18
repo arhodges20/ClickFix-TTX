@@ -17,9 +17,9 @@ shipped tool modules (Splashtop, RustDesk, and the Beaconator C2 beacon).
               |- ttx/rmm/<tool>/install.ps1   downloads payload, installs,
                                                beacons progress home
 
-**Design rule:** tool-specific knowledge lives ONLY in `ttx/rmm/<tool>/`.
-The core files (`index.html`, `stage1.ps1`, `rmm.ps1`, `set-url.sh`)
-never change when you add a tool.
+**Design rule:** tool-specific install behavior lives in `ttx/rmm/<tool>/`.
+The facilitator prepares served copies and injects configured values;
+`facilitator/prepare.py` contains the built-in modules' setting mappings.
 
 ## Adding a new RMM tool
 
@@ -71,13 +71,13 @@ folder is mounted read-only and copied into the container on startup — `.gitig
 covers `*.msi` / `*.exe` under `ttx/rmm/*/` (payloads are deployment-
 or team-bound and should never be committed).
 
-### 5. Add a cleanup module: `cleanup-scripts/tools/<newtool>.ps1`
+### 5. Extend the Windows cleanup script
 
-So victims can be reset between runs. It is dot-sourced by
-`cleanup-victim.ps1` (the `Did` / `Skip` / `Warn` helpers are in scope). Clean, in
-order: the agent process, the installed program (registry Uninstall keys),
-its data folders, and the payload file your `install.ps1` downloads.
-See `tools/rustdesk.ps1` for a full example.
+Add a clearly marked section for the new tool in
+`cleanup-scripts/Remove-ClickFixTTX.ps1`. Add its processes, services, paths,
+and Add/Remove Programs names to `Get-TTXArtifacts` so `-VerifyOnly` checks
+for anything left after cleanup. Keep the script compatible with Windows
+PowerShell 5.1 and test the cleanup on a resettable VM.
 
 ### 6. Test it
 

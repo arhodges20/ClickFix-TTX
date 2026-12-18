@@ -8,7 +8,7 @@ python3 /opt/ttx/facilitator/prepare.py
 # 2. nginx (access log -> docker logs and local dashboard)
 nginx &
 
-# Facilitator view listens on a host-local port via docker compose.
+# Facilitator view is published on port 3000 via docker compose.
 python3 /opt/ttx/facilitator/server.py &
 
 # 3. fresh quick tunnel

@@ -1,8 +1,8 @@
 # Remove-ClickFixTTX.ps1
 # Full cleanup of a Windows host used for the ClickFix TTX lab
-# (arhodges20/ClickFix-TTX, feature/extensibility @ a686f0e).
+# Cleanup script for this repository.
 #
-# Covers everything the repo drops, plus gaps in cleanup-scripts\cleanup-victim.ps1:
+# Covers the following lab artifacts:
 #   - hidden loader / installer powershell processes still running (killed FIRST)
 #   - scheduled task WindowsVerification (also any task whose action points at the payloads)
 #   - %PUBLIC% drops: WindowsVerification.ps1/.log, rmm-*.ps1, rustdesk-host.exe,

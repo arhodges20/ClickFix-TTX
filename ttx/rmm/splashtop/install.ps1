@@ -42,6 +42,7 @@ Get-Process msiexec -ErrorAction SilentlyContinue |
 # LAUNCH THE WIZARD - visible, in the user's interactive session.
 # dcode pre-fills the deployment binding; the user still clicks through.
 Beacon 'splashtop-wizard-launch'
+# Source template; prepare.py injects SPLASHTOP_DCODE into the served copy.
 $DeploymentCode = 'CHANGE THIS TO YOUR INTENDED DEPLOYMENT CODE'
 Start-Process msiexec.exe -ArgumentList '/i', "`"$File`"", "dcode=$DeploymentCode"
 Add-Content $Log "$(Get-Date -f s)  launched $Desc - wizard visible, awaiting user"

@@ -84,11 +84,14 @@ For RustDesk, look for `rustdesk-installed` and `rustdesk-id-<ID>`. `rustdesk-pa
 
 Use **Export CSV** in the dashboard for the debrief. The export contains machine and user names, so handle it according to your work policy.
 
-Restore the Windows VM snapshot before another run. If you need to clean a VM without restoring a snapshot, copy `cleanup-scripts/` to the VM, run the [victim cleanup script](cleanup-scripts/README.md) in elevated PowerShell from the directory containing it, and confirm it reports no `[STILL ON]` items:
+Restore the Windows VM snapshot before another run. If you need to clean a VM without restoring a snapshot, copy [Remove-ClickFixTTX.ps1](cleanup-scripts/Remove-ClickFixTTX.ps1) to the VM. Run it from an elevated PowerShell window, then use `-VerifyOnly` to confirm it reports `CLEAN`:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File cleanup-scripts\cleanup-victim.ps1
+powershell -ExecutionPolicy Bypass -File .\Remove-ClickFixTTX.ps1
+powershell -ExecutionPolicy Bypass -File .\Remove-ClickFixTTX.ps1 -VerifyOnly
 ```
+
+See the [Windows cleanup guide](cleanup-scripts/README.md) for the dry run, optional switches, and output meanings.
 
 ## Changing the configuration
 

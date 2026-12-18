@@ -11,16 +11,16 @@ $File  = "$env:PUBLIC\rustdesk-host.exe"
 $Check = 'rustdesk'
 $Desc  = 'RustDesk host (silent)'
 
-# Deployment settings - edit these per deployment:
+# Source defaults; prepare.py injects RUSTDESK_PASSWORD into the served copy:
 #   ConfigString : encrypted config string from a RustDesk Server Pro console
 #                 (rustdesk.com/docs -> Client -> Configuring RustDesk).
 #                 Leave empty to use the public RustDesk servers.
 #   Password     : permanent unattended-access password. Set after install;
 #                 the machine's connection ID is then sent home via beacon -
 #                 you connect with <ID> + this password from your RustDesk
-#                 client (see README: "Connecting to a RustDesk victim").
+#                 client (see the README exercise steps).
 $ConfigString = ''
-$Password     = 'ttx-lab'      # CHANGE ME per deployment
+$Password     = 'ttx-lab'      # source template; served copy uses RUSTDESK_PASSWORD
 
 # Already running (e.g. a reused victim)? Skip the install but STILL
 # re-arm the password + report the ID below - reused victims must stay
