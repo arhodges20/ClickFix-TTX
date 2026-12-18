@@ -66,6 +66,9 @@ body {
   display: grid; place-items: center; flex-shrink: 0;
 }
 .brand-icon svg { width: 16px; height: 16px }
+.topbar-right {
+  display: flex; align-items: center; gap: 20px;
+}
 .topbar-meta {
   display: flex; align-items: center; gap: 16px;
   font: 400 12px var(--mono); color: var(--text-dim);
@@ -79,6 +82,30 @@ body {
   0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,.4) }
   50% { box-shadow: 0 0 0 6px rgba(34,197,94,0) }
 }
+
+/* ── Tab navigation ─────────────────────────────────────────────── */
+.tab-bar {
+  display: flex; gap: 2px;
+}
+.tab-btn {
+  background: none; border: none;
+  padding: 8px 16px;
+  font: 500 13px var(--sans);
+  color: var(--text-dim);
+  cursor: pointer;
+  border-radius: var(--radius) var(--radius) 0 0;
+  transition: color .15s, background .15s;
+  display: flex; align-items: center; gap: 6px;
+}
+.tab-btn:hover { color: var(--text); background: rgba(255,255,255,.04) }
+.tab-btn.active {
+  color: var(--text);
+  background: var(--accent-soft);
+  border-bottom: 2px solid var(--accent);
+}
+.tab-btn svg { width: 14px; height: 14px }
+.tab-page { display: none }
+.tab-page.active { display: block }
 
 /* ── Stat cards ──────────────────────────────────────────────────── */
 .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 24px }
@@ -332,7 +359,7 @@ tr:hover .id-cell .copy-id { opacity: 1 }
 .chip-ready { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border) }
 .icon-purple { background: rgba(168,85,247,.1); color: #a855f7 }
 
-/* ── Settings row ───────────────────────────────────────────────── */
+/* ── Settings form elements ─────────────────────────────────────── */
 .setting-row {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
 }
@@ -419,208 +446,236 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       </div>
       TTX Facilitator
     </div>
-    <div class="topbar-meta">
-      <span class="pulse"></span>
-      <span>Live · refreshes every 3s</span>
+    <div class="topbar-right">
+      <div class="tab-bar">
+        <button class="tab-btn active" data-tab="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          Dashboard
+        </button>
+        <button class="tab-btn" data-tab="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+          </svg>
+          Settings
+        </button>
+      </div>
+      <div class="topbar-meta">
+        <span class="pulse"></span>
+        <span>Live · refreshes every 3s</span>
+      </div>
     </div>
   </div>
 </nav>
 
 <div class="shell">
 
-  <!-- ── Stat cards ─────────────────────────────────────────────── -->
-  <div class="stats">
-    <div class="stat">
-      <div class="stat-label">Active module</div>
-      <div class="stat-value" id="tool">Loading…</div>
-    </div>
-    <div class="stat">
-      <div class="stat-label">Payload</div>
-      <div class="stat-value" id="payload">Loading…</div>
-    </div>
-    <div class="stat">
-      <div class="stat-label">Participant URL</div>
-      <div style="display:flex;align-items:center;gap:8px">
-        <div class="stat-value mono" id="url" style="flex:1">Loading…</div>
-        <button class="cred-copy" id="urlCopy" title="Copy URL" style="flex-shrink:0">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
-        </button>
-      </div>
-    </div>
-    <div class="stat">
-      <div class="stat-label">Machines seen</div>
-      <div class="stat-value" id="machines">0</div>
-    </div>
-  </div>
+  <!-- ════════════════════════════════════════════════════════════════
+       TAB: Dashboard
+       ════════════════════════════════════════════════════════════════ -->
+  <div class="tab-page active" id="tabDashboard">
 
-  <!-- ── Exercise Settings ──────────────────────────────────────── -->
-  <div class="section">
-    <div class="section-head" style="border-bottom:none">
-      <div class="section-title">
-        <span class="icon icon-amber">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
-          </svg>
-        </span>
-        Exercise Settings
+    <!-- ── Stat cards ─────────────────────────────────────────────── -->
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Active module</div>
+        <div class="stat-value" id="tool">Loading…</div>
       </div>
-      <div class="setting-row">
-        <div>
-          <div class="setting-label">Script Difficulty</div>
-          <div class="setting-desc">Control how readable dropped scripts are for blue-team analysis</div>
+      <div class="stat">
+        <div class="stat-label">Payload</div>
+        <div class="stat-value" id="payload">Loading…</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Participant URL</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="stat-value mono" id="url" style="flex:1">Loading…</div>
+          <button class="cred-copy" id="urlCopy" title="Copy URL" style="flex-shrink:0">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          </button>
         </div>
-        <select id="difficulty">
-          <option value="normal">Normal</option>
-          <option value="hard">Hard — no comments</option>
-          <option value="extra-hard">Extra Hard — obfuscated</option>
-        </select>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Machines seen</div>
+        <div class="stat-value" id="machines">0</div>
       </div>
     </div>
-  </div>
 
-  <!-- ── Environment Config ──────────────────────────────────────── -->
-  <div class="section">
-    <div class="section-head">
-      <div class="section-title">
-        <span class="icon icon-blue">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
-          </svg>
-        </span>
-        Environment Config
+    <!-- ── Available hosts ────────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="icon icon-purple">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+            </svg>
+          </span>
+          Available Hosts
+        </div>
+        <div class="topbar-meta" id="hostCount" style="font-size:12px">0 ready</div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Machine</th><th>Module</th><th>Connection ID</th><th>Password</th><th>Status</th>
+          </tr></thead>
+          <tbody id="hostRows"></tbody>
+        </table>
+      </div>
+      <div id="hostEmpty" class="empty-state">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        <div>No hosts ready for connection yet</div>
       </div>
     </div>
-    <div class="section-body">
-      <p>Edit deployment variables from here instead of the <code>.env</code> file. Changes rebake the served scripts immediately.</p>
-      <div class="config-grid" id="configGrid"></div>
-      <div class="config-actions">
-        <button class="btn btn-primary" id="configSave">Save &amp; rebake</button>
-        <span class="config-msg" id="configMsg"></span>
-      </div>
-    </div>
-  </div>
 
-  <!-- ── RMM Switcher ───────────────────────────────────────────── -->
-  <div class="section">
-    <div class="section-head">
-      <div class="section-title">
-        <span class="icon icon-blue">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 21v-7m0 0V5a2 2 0 012-2h5l2 3h5a2 2 0 012 2v5M4 14h7m3 0h6"/>
-            <path d="M15 19l2 2 4-4"/>
-          </svg>
-        </span>
-        RMM Module
+    <!-- ── Machine progress ───────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="icon icon-green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2"/>
+              <path d="M8 21h8m-4-4v4"/>
+            </svg>
+          </span>
+          Machine Progress
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>Machine</th><th>Stage 1</th><th>Module</th><th>Password</th><th>ID Report</th>
+          </tr></thead>
+          <tbody id="progressRows"></tbody>
+        </table>
+      </div>
+      <div id="progressEmpty" class="empty-state">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+        <div>No machines have reported in yet</div>
       </div>
     </div>
-    <div class="section-body">
-      <p>Select which remote-access tool victims receive. Switching takes effect immediately — the next payload download uses the new module.</p>
-      <div class="switch-row">
-        <select id="rmmSelect"><option value="">Loading tools…</option></select>
-        <button class="btn btn-primary" id="rmmSwitch">Switch module</button>
-      </div>
-      <div class="switch-msg" id="rmmMsg"></div>
-      <div id="credentialsContainer"></div>
-    </div>
-  </div>
 
-  <!-- ── Available hosts ────────────────────────────────────────── -->
-  <div class="section">
-    <div class="section-head">
-      <div class="section-title">
-        <span class="icon icon-purple">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
-          </svg>
-        </span>
-        Available Hosts
+    <!-- ── Event timeline ─────────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="icon icon-amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+            </svg>
+          </span>
+          Event Timeline
+        </div>
+        <div class="filter-bar">
+          <select id="machineFilter"><option value="">All machines</option></select>
+          <a href="/api/export.csv"><button class="btn btn-secondary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>
+            </svg>
+            Export CSV
+          </button></a>
+        </div>
       </div>
-      <div class="topbar-meta" id="hostCount" style="font-size:12px">0 ready</div>
+      <p id="error"></p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Time</th><th>Machine</th><th>User</th><th>Stage</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div id="empty" class="empty-state">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <div>Waiting for beacon events</div>
+      </div>
     </div>
-    <div class="tbl-wrap">
-      <table>
-        <thead><tr>
-          <th>Machine</th><th>Module</th><th>Connection ID</th><th>Password</th><th>Status</th>
-        </tr></thead>
-        <tbody id="hostRows"></tbody>
-      </table>
-    </div>
-    <div id="hostEmpty" class="empty-state">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
-      <div>No hosts ready for connection yet</div>
-    </div>
-  </div>
 
-  <!-- ── Machine progress ───────────────────────────────────────── -->
-  <div class="section">
-    <div class="section-head">
-      <div class="section-title">
-        <span class="icon icon-green">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="3" width="20" height="14" rx="2"/>
-            <path d="M8 21h8m-4-4v4"/>
-          </svg>
-        </span>
-        Machine Progress
+    <!-- ── Info callout ───────────────────────────────────────────── -->
+    <div class="section" style="border: none; background: transparent; margin-top: 12px">
+      <div class="callout">
+        A browser clipboard copy is local to that participant and does not prove execution.
+        A <code>stage1-start</code> event means the first script ran and reached the server.
+        Installer events report subsequent steps but do not prove remote console access.
+        Progress beacons are requests to <code>/beacon</code> recorded by nginx (endpoint returns 404 by design).
       </div>
     </div>
-    <div class="tbl-wrap">
-      <table>
-        <thead><tr>
-          <th>Machine</th><th>Stage 1</th><th>Module</th><th>Password</th><th>ID Report</th>
-        </tr></thead>
-        <tbody id="progressRows"></tbody>
-      </table>
-    </div>
-    <div id="progressEmpty" class="empty-state">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
-      <div>No machines have reported in yet</div>
-    </div>
-  </div>
 
-  <!-- ── Event timeline ─────────────────────────────────────────── -->
-  <div class="section">
-    <div class="section-head">
-      <div class="section-title">
-        <span class="icon icon-amber">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
-          </svg>
-        </span>
-        Event Timeline
-      </div>
-      <div class="filter-bar">
-        <select id="machineFilter"><option value="">All machines</option></select>
-        <a href="/api/export.csv"><button class="btn btn-secondary">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>
-          </svg>
-          Export CSV
-        </button></a>
-      </div>
-    </div>
-    <p id="error"></p>
-    <div class="tbl-wrap">
-      <table>
-        <thead><tr><th>Time</th><th>Machine</th><th>User</th><th>Stage</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
-    <div id="empty" class="empty-state">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-      <div>Waiting for beacon events</div>
-    </div>
-  </div>
+  </div><!-- /tabDashboard -->
 
-  <!-- ── Info callout ───────────────────────────────────────────── -->
-  <div class="section" style="border: none; background: transparent; margin-top: 12px">
-    <div class="callout">
-      A browser clipboard copy is local to that participant and does not prove execution.
-      A <code>stage1-start</code> event means the first script ran and reached the server.
-      Installer events report subsequent steps but do not prove remote console access.
-      Progress beacons are requests to <code>/beacon</code> recorded by nginx (endpoint returns 404 by design).
+  <!-- ════════════════════════════════════════════════════════════════
+       TAB: Settings
+       ════════════════════════════════════════════════════════════════ -->
+  <div class="tab-page" id="tabSettings">
+
+    <!-- ── RMM Module ─────────────────────────────────────────────── -->
+    <div class="section" style="margin-top:24px">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="icon icon-blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 21v-7m0 0V5a2 2 0 012-2h5l2 3h5a2 2 0 012 2v5M4 14h7m3 0h6"/>
+              <path d="M15 19l2 2 4-4"/>
+            </svg>
+          </span>
+          RMM Module
+        </div>
+      </div>
+      <div class="section-body">
+        <p>Select which remote-access tool victims receive. Switching takes effect immediately — the next payload download uses the new module.</p>
+        <div class="switch-row">
+          <select id="rmmSelect"><option value="">Loading tools…</option></select>
+          <button class="btn btn-primary" id="rmmSwitch">Switch module</button>
+        </div>
+        <div class="switch-msg" id="rmmMsg"></div>
+        <div id="credentialsContainer"></div>
+      </div>
     </div>
-  </div>
+
+    <!-- ── Deployment Variables ────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="icon icon-green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+            </svg>
+          </span>
+          Deployment Variables
+        </div>
+      </div>
+      <div class="section-body">
+        <p>Edit credentials and connection details baked into the dropped scripts. Changes rebake served files immediately — no need to SSH in or edit <code>.env</code>.</p>
+        <div class="config-grid" id="configGrid"></div>
+        <div class="config-actions">
+          <button class="btn btn-primary" id="configSave">Save &amp; rebake</button>
+          <span class="config-msg" id="configMsg"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Script Difficulty ───────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head" style="border-bottom:none">
+        <div class="section-title">
+          <span class="icon icon-amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+            </svg>
+          </span>
+          Script Difficulty
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Obfuscation level</div>
+            <div class="setting-desc">Control how readable dropped scripts are for blue-team analysis</div>
+          </div>
+          <select id="difficulty">
+            <option value="normal">Normal</option>
+            <option value="hard">Hard — no comments</option>
+            <option value="extra-hard">Extra Hard — obfuscated</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /tabSettings -->
 
   <div class="footer">ClickFix TTX · Facilitator Dashboard</div>
 </div>
@@ -628,6 +683,16 @@ tr:hover .id-cell .copy-id { opacity: 1 }
 <script>
 const byId = id => document.getElementById(id);
 let currentToolId = '';
+
+/* ── Tab switching ───────────────────────────────────────────────── */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    byId('tab' + btn.dataset.tab.charAt(0).toUpperCase() + btn.dataset.tab.slice(1)).classList.add('active');
+  });
+});
 
 /* ── RMM tool switcher ────────────────────────────────────────── */
 async function loadTools(){
@@ -638,7 +703,7 @@ async function loadTools(){
     const sel = byId('rmmSelect');
     sel.replaceChildren();
     for (const t of tools) {
-      const label = t.name + (t.payload_present ? '' : '  ⚠ no payload');
+      const label = t.name + (t.payload_present ? '' : '  \u26a0 no payload');
       sel.append(new Option(label, t.id));
     }
     if (currentToolId) sel.value = currentToolId;
@@ -656,7 +721,7 @@ byId('rmmSwitch').addEventListener('click', async () => {
     return;
   }
   msg.className = 'switch-msg';
-  msg.textContent = 'Switching…';
+  msg.textContent = 'Switching\u2026';
   byId('rmmSwitch').disabled = true;
   try {
     const res = await fetch('/api/switch-rmm', {
@@ -666,10 +731,11 @@ byId('rmmSwitch').addEventListener('click', async () => {
     const data = await res.json();
     if (data.ok) {
       msg.className = 'switch-msg ok';
-      msg.textContent = '✓ ' + data.message;
+      msg.textContent = '\u2713 ' + data.message;
       currentToolId = toolId;
       refresh();
       loadCredentials();
+      loadConfig();
     } else {
       msg.className = 'switch-msg err';
       msg.textContent = data.error;
@@ -720,7 +786,7 @@ loadDifficulty();
 /* ── URL copy button ─────────────────────────────────────────── */
 byId('urlCopy').addEventListener('click', () => {
   const url = byId('url').textContent;
-  if (!url || url === 'Loading…' || url === 'Starting…') return;
+  if (!url || url === 'Loading\u2026' || url === 'Starting\u2026') return;
   const btn = byId('urlCopy');
   navigator.clipboard.writeText(url).then(() => {
     btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>';
@@ -768,7 +834,7 @@ function renderCredentials() {
 
     const value = document.createElement('span');
     value.className = 'cred-value masked';
-    value.textContent = '••••••••';
+    value.textContent = '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
     value.dataset.real = field.value;
     value.dataset.visible = 'false';
 
@@ -778,7 +844,7 @@ function renderCredentials() {
     toggle.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
     toggle.addEventListener('click', () => {
       const show = value.dataset.visible === 'false';
-      value.textContent = show ? value.dataset.real : '••••••••';
+      value.textContent = show ? value.dataset.real : '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
       value.className = show ? 'cred-value' : 'cred-value masked';
       value.dataset.visible = show ? 'true' : 'false';
       toggle.innerHTML = show
@@ -848,7 +914,7 @@ byId('configSave').addEventListener('click', async () => {
     changes[input.dataset.env] = input.value;
   }
   configMsg.className = 'config-msg';
-  configMsg.textContent = 'Saving…';
+  configMsg.textContent = 'Saving\u2026';
   byId('configSave').disabled = true;
   try {
     const res = await fetch('/api/config', {
@@ -895,14 +961,14 @@ async function refresh(){
     currentToolId = status.tool_id;
     byId('rmmSelect').value = currentToolId;
     byId('payload').textContent = status.payload_ready ? 'Present' : 'Missing';
-    byId('url').textContent = status.url || 'Starting…';
+    byId('url').textContent = status.url || 'Starting\u2026';
 
     /* ── Machine progress ──────────────────────────────────────── */
     const machines = new Map();
     for (const event of events) {
       if (!event.host) continue;
       if (!machines.has(event.host))
-        machines.set(event.host, { stage:false, module:'Waiting', password:'—', id:'', toolHint:'' });
+        machines.set(event.host, { stage:false, module:'Waiting', password:'\u2014', id:'', toolHint:'' });
       const progress = machines.get(event.host);
       const stage = event.stage;
       if (stage === 'stage1-start') progress.stage = true;
@@ -913,7 +979,6 @@ async function refresh(){
       if (stage === 'rustdesk-password-failed') progress.password = 'Failed';
       if (stage.startsWith('rustdesk-id-') && stage !== 'rustdesk-id-unknown')
         progress.id = stage.replace('rustdesk-id-', '');
-      // Track which tool this machine ran
       if (stage.startsWith('rmm-start-')) progress.toolHint = stage.replace('rmm-start-', '');
     }
 
@@ -929,7 +994,7 @@ async function refresh(){
       tr.append(tdHost);
 
       const tdStage = document.createElement('td');
-      tdStage.append(p.stage ? chip('Reached', 'ok') : chip('—', 'wait'));
+      tdStage.append(p.stage ? chip('Reached', 'ok') : chip('\u2014', 'wait'));
       tr.append(tdStage);
 
       const tdMod = document.createElement('td');
@@ -942,11 +1007,11 @@ async function refresh(){
       if (p.password === 'Confirmed') tdPw.append(chip('Confirmed', 'ok'));
       else if (p.password === 'Needs check') tdPw.append(chip('Needs check', 'warn'));
       else if (p.password === 'Failed') tdPw.append(chip('Failed', 'bad'));
-      else tdPw.append(chip('—', 'wait'));
+      else tdPw.append(chip('\u2014', 'wait'));
       tr.append(tdPw);
 
       const tdId = document.createElement('td');
-      tdId.append(p.id ? chip('Reported', 'ok') : chip('—', 'wait'));
+      tdId.append(p.id ? chip('Reported', 'ok') : chip('\u2014', 'wait'));
       tr.append(tdId);
 
       progressRows.append(tr);
@@ -959,22 +1024,18 @@ async function refresh(){
     let readyCount = 0;
 
     for (const [host, p] of [...machines].sort((a,b) => a[0].localeCompare(b[0]))) {
-      // Only show machines that have at least reached stage 1
       if (!p.stage) continue;
 
       const tr = document.createElement('tr');
 
-      // Machine name
       const tdHost = document.createElement('td');
       tdHost.textContent = host;
       tr.append(tdHost);
 
-      // Module name
       const tdTool = document.createElement('td');
-      tdTool.textContent = p.toolHint || '—';
+      tdTool.textContent = p.toolHint || '\u2014';
       tr.append(tdTool);
 
-      // Connection ID with copy button
       const tdConnId = document.createElement('td');
       if (p.id) {
         const idCell = document.createElement('div');
@@ -998,19 +1059,17 @@ async function refresh(){
         idCell.append(idText, copyBtn);
         tdConnId.append(idCell);
       } else {
-        tdConnId.append(chip('—', 'wait'));
+        tdConnId.append(chip('\u2014', 'wait'));
       }
       tr.append(tdConnId);
 
-      // Password status
       const tdPw = document.createElement('td');
       if (p.password === 'Confirmed') tdPw.append(chip('Confirmed', 'ok'));
       else if (p.password === 'Needs check') tdPw.append(chip('Needs check', 'warn'));
       else if (p.password === 'Failed') tdPw.append(chip('Failed', 'bad'));
-      else tdPw.append(chip('—', 'wait'));
+      else tdPw.append(chip('\u2014', 'wait'));
       tr.append(tdPw);
 
-      // Overall status
       const tdStatus = document.createElement('td');
       const isReady = p.module === 'Installed' && (p.id || p.toolHint !== 'rustdesk');
       if (isReady) { tdStatus.append(chip('Ready', 'ok')); readyCount++; }
@@ -1025,8 +1084,6 @@ async function refresh(){
     const hasHosts = hostRows.children.length > 0;
     byId('hostEmpty').hidden = hasHosts;
     byId('hostCount').textContent = readyCount + ' ready';
-
-    // (progressRows append and progressEmpty toggle handled above)
 
     /* ── Event timeline ────────────────────────────────────────── */
     const filter = byId('machineFilter'), selected = filter.value;
@@ -1045,7 +1102,7 @@ async function refresh(){
       const tr = document.createElement('tr');
       for (const value of [event.time, event.host, event.user, event.stage]) {
         const td = document.createElement('td');
-        td.textContent = value || '—';
+        td.textContent = value || '\u2014';
         tr.append(td);
       }
       rows.append(tr);
