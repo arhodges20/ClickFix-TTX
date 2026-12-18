@@ -86,6 +86,39 @@ Source: [ttx/rmm/simplebeacon/install.ps1](ttx/rmm/simplebeacon/install.ps1); pa
 
 **Current dashboard quirk:** Machine Progress treats names ending in `-installed` or `-already-running` as Installed. A first `simplebeacon-running` event does **not** meet that rule, so the module column may still read Waiting even though Event Timeline shows the process report. Use the timeline and Beaconator console for this path.
 
+## Difficulty, evasion, and weaponization settings
+
+The **Settings** tab lets a facilitator change these at runtime. All toggles can be combined; changes take effect on the next script download.
+
+### Difficulty
+
+| Mode | What changes |
+| --- | --- |
+| Normal | Scripts are served as written. |
+| Hard | Comments are stripped from served scripts. |
+| Extra-hard | The script body is compressed into a gzip + base64 + `Invoke-Expression` one-liner. Headers (evasion/weaponization stubs) stay outside the blob. |
+
+### Evasion
+
+| Toggle | What it adds |
+| --- | --- |
+| AMSI bypass | Patches the `amsiInitFailed` field via reflection so AMSI scans return without inspecting content. |
+| ETW patch | Disables `PSEtwLogProvider` to suppress script-block logging. **Adds a random 30–120 second sleep at each stage**; this is expected, not a hang. |
+| Cradle obfuscation | Replaces the `IEX(…Net.WebClient…)` download cradle with format-operator variable indirection and `[scriptblock]::Create()`. |
+| String break | Replaces detectable cmdlet names (`Invoke-WebRequest`, `Start-Process`, etc.) with `-f` format-operator expressions. |
+
+When any evasion flag is active the clipboard command uses PowerShell's `-EncodedCommand` (base64-encoded UTF-16LE) instead of `-c "…"`, so the command works whether pasted into the Run dialog or directly into a PowerShell window.
+
+### Weaponization
+
+| Toggle | What it adds |
+| --- | --- |
+| Ntdll unhook | Prepends a routine that reloads `ntdll.dll` from disk, restoring any hooked functions. |
+| DLL mitigation | Wraps child-process launches in a function that sets `PROCESS_CREATION_MITIGATION_POLICY_BLOCK_NON_MICROSOFT_BINARIES_ALWAYS_ON`. |
+| LOLBin cradle | Switches the clipboard command from `powershell …` to `mshta <url>/stage1.hta`. The HTA's VBScript runs the PowerShell cradle, moving initial execution off `powershell.exe`. |
+
+All three groups reset to Normal / Off when the container restarts; dashboard changes do not persist to `.env`.
+
 ## How an event reaches the facilitator
 
 Each script's event helper sends a request to `/beacon` with stage, machine, and user fields. `nginx` records the request; that endpoint deliberately returns 404. [facilitator/server.py](facilitator/server.py) parses the access log and supplies the dashboard and CSV. The displayed timestamp is the server's request time, not a timestamp written by the participant VM.
