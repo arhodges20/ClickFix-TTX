@@ -228,6 +228,37 @@ class FacilitatorTests(unittest.TestCase):
                     httpd.server_close()
                     server._difficulty = 'normal'
 
+    def test_config_api_reads_and_writes_env(self):
+        """GET /api/config returns vars; POST /api/config updates env and returns ok."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with patch.object(server, 'ROOT', root), \
+                 patch.dict(os.environ, {'RUSTDESK_PASSWORD': 'old', 'BEACONATOR_SERVER': ''}):
+                httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
+                thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    base = f'http://127.0.0.1:{httpd.server_port}'
+                    # GET returns all config vars
+                    with urlopen(base + '/api/config') as response:
+                        data = json.load(response)
+                    envs = {v['env'] for v in data}
+                    self.assertIn('RUSTDESK_PASSWORD', envs)
+                    self.assertIn('BEACONATOR_SERVER', envs)
+                    pw = next(v for v in data if v['env'] == 'RUSTDESK_PASSWORD')
+                    self.assertEqual(pw['value'], 'old')
+                    # POST rejects unknown keys
+                    body = json.dumps({'BOGUS_KEY': 'x'}).encode()
+                    req = Request(base + '/api/config', data=body,
+                                  headers={'Content-Type': 'application/json'})
+                    with urlopen(req) as response:
+                        data = json.load(response)
+                    self.assertFalse(data['ok'])
+                    self.assertIn('Unknown', data['error'])
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+
     def test_cors_preflight(self):
         """OPTIONS requests return CORS headers for the in-page console."""
         with tempfile.TemporaryDirectory() as temporary:

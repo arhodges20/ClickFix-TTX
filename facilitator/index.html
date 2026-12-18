@@ -353,6 +353,45 @@ tr:hover .id-cell .copy-id { opacity: 1 }
 }
 .setting-row select:focus { border-color: var(--accent) }
 
+/* ── Config editor ──────────────────────────────────────────────── */
+.config-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+@media (max-width: 600px) { .config-grid { grid-template-columns: 1fr } }
+.config-field { display: flex; flex-direction: column; gap: 4px }
+.config-field label {
+  font: 500 11px var(--sans);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--text-dim);
+}
+.config-field input {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  font: 400 13px var(--mono);
+  outline: none;
+  transition: border-color .15s;
+}
+.config-field input:hover { border-color: var(--border-hi) }
+.config-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft) }
+.config-field input::placeholder { color: var(--text-muted) }
+.config-actions {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 14px;
+}
+.config-msg {
+  font: 400 12px var(--mono);
+  min-height: 18px;
+}
+.config-msg.ok  { color: var(--green) }
+.config-msg.err { color: var(--red) }
+
 /* ── Error ───────────────────────────────────────────────────────── */
 #error { color: var(--red); font: 400 12px var(--mono); min-height: 0; padding: 0 20px }
 #error:empty { display: none }
@@ -435,6 +474,28 @@ tr:hover .id-cell .copy-id { opacity: 1 }
           <option value="hard">Hard — no comments</option>
           <option value="extra-hard">Extra Hard — obfuscated</option>
         </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Environment Config ──────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">
+        <span class="icon icon-blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/>
+          </svg>
+        </span>
+        Environment Config
+      </div>
+    </div>
+    <div class="section-body">
+      <p>Edit deployment variables from here instead of the <code>.env</code> file. Changes rebake the served scripts immediately.</p>
+      <div class="config-grid" id="configGrid"></div>
+      <div class="config-actions">
+        <button class="btn btn-primary" id="configSave">Save &amp; rebake</button>
+        <span class="config-msg" id="configMsg"></span>
       </div>
     </div>
   </div>
@@ -746,6 +807,71 @@ function renderCredentials() {
 }
 
 loadCredentials();
+
+/* ── Environment config editor ──────────────────────────────────── */
+const configGrid = byId('configGrid');
+const configMsg = byId('configMsg');
+let configVars = [];
+
+async function loadConfig() {
+  try {
+    const res = await fetch('/api/config');
+    if (!res.ok) return;
+    configVars = await res.json();
+    renderConfig();
+  } catch(_){}
+}
+
+function renderConfig() {
+  configGrid.replaceChildren();
+  for (const v of configVars) {
+    const field = document.createElement('div');
+    field.className = 'config-field';
+    field.dataset.tool = v.tool;
+    const label = document.createElement('label');
+    label.textContent = v.label;
+    label.setAttribute('for', 'cfg-' + v.env);
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = 'cfg-' + v.env;
+    input.dataset.env = v.env;
+    input.value = v.value;
+    input.placeholder = 'not set';
+    field.append(label, input);
+    configGrid.append(field);
+  }
+}
+
+byId('configSave').addEventListener('click', async () => {
+  const changes = {};
+  for (const input of configGrid.querySelectorAll('input[data-env]')) {
+    changes[input.dataset.env] = input.value;
+  }
+  configMsg.className = 'config-msg';
+  configMsg.textContent = 'Saving…';
+  byId('configSave').disabled = true;
+  try {
+    const res = await fetch('/api/config', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(changes),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      configMsg.className = 'config-msg ok';
+      configMsg.textContent = '\u2713 ' + data.message;
+      loadCredentials();
+    } else {
+      configMsg.className = 'config-msg err';
+      configMsg.textContent = data.error;
+    }
+  } catch(e) {
+    configMsg.className = 'config-msg err';
+    configMsg.textContent = e.message;
+  }
+  byId('configSave').disabled = false;
+});
+
+loadConfig();
 
 /* ── Chip helper ──────────────────────────────────────────────── */
 function chip(text, type) {
