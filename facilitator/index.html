@@ -420,6 +420,41 @@ tr:hover .id-cell .copy-id { opacity: 1 }
 .config-msg.ok  { color: var(--green) }
 .config-msg.err { color: var(--red) }
 
+/* ── Evasion checkboxes ─────────────────────────────────────────── */
+.evasion-presets {
+  display: flex; gap: 6px;
+}
+.btn-sm { padding: 5px 12px; font-size: 12px }
+.btn-sm.active {
+  background: var(--accent); color: #fff; border-color: var(--accent);
+}
+.evasion-grid {
+  display: grid; gap: 10px;
+}
+.evasion-toggle-row {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color .15s;
+}
+.evasion-toggle-row:hover { border-color: var(--border-hi) }
+.evasion-toggle-row input[type=checkbox] {
+  margin-top: 2px; flex-shrink: 0;
+  accent-color: var(--accent);
+  width: 16px; height: 16px;
+}
+.evasion-status {
+  margin-top: 10px;
+  font: 400 12px var(--mono);
+  color: var(--text-dim);
+  min-height: 18px;
+}
+.evasion-status.ok { color: var(--green) }
+.evasion-status.err { color: var(--red) }
+
 /* ── Error ───────────────────────────────────────────────────────── */
 #error { color: var(--red); font: 400 12px var(--mono); min-height: 0; padding: 0 20px }
 #error:empty { display: none }
@@ -680,31 +715,101 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       </div>
     </div>
 
-    <!-- ── Evasion Level ──────────────────────────────────────────── -->
+    <!-- ── Evasion Techniques ──────────────────────────────────────── -->
     <div class="section">
-      <div class="section-head" style="border-bottom:none">
+      <div class="section-head">
         <div class="section-title">
           <span class="icon" style="background:rgba(239,68,68,.1);color:#ef4444">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
             </svg>
           </span>
-          Evasion level
+          Evasion techniques
         </div>
-        <div class="setting-row">
-          <div>
-            <div class="setting-label">Endpoint evasion</div>
-            <div class="setting-desc">Add anti-detection techniques to dropped scripts (AMSI bypass, path masquerade, ETW patch)</div>
-          </div>
-          <select id="evasion">
-            <option value="off">Off</option>
-            <option value="standard">Standard — AMSI bypass, WebClient, path masquerade</option>
-            <option value="full">Full — + jitter, ETW patch</option>
-          </select>
+        <div class="evasion-presets">
+          <button class="btn btn-secondary btn-sm" data-preset="off">All off</button>
+          <button class="btn btn-secondary btn-sm" data-preset="standard">Standard</button>
+          <button class="btn btn-secondary btn-sm" data-preset="full">Full</button>
         </div>
+      </div>
+      <div class="section-body">
+        <div class="evasion-grid">
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="evAmsi">
+            <div>
+              <div class="setting-label">AMSI bypass</div>
+              <div class="setting-desc">Patches AmsiScanBuffer before execution to prevent runtime scanning</div>
+            </div>
+          </label>
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="evEtw">
+            <div>
+              <div class="setting-label">ETW patch</div>
+              <div class="setting-desc">Disables Event Tracing for Windows to evade log-based detections. Adds random jitter delay</div>
+            </div>
+          </label>
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="evCradle">
+            <div>
+              <div class="setting-label">Cradle obfuscation</div>
+              <div class="setting-desc">Breaks IEX / Net.WebClient / DownloadString patterns in the clipboard command to evade static regex rules</div>
+            </div>
+          </label>
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="evStrings">
+            <div>
+              <div class="setting-label">String splitting</div>
+              <div class="setting-desc">Splits well-known cmdlet names via concatenation in dropped .ps1 scripts to defeat signature scanning</div>
+            </div>
+          </label>
+        </div>
+        <div class="evasion-status" id="evasionStatus"></div>
       </div>
     </div>
     </div><!-- /exercise-options -->
+
+    <!-- ── Weaponization Techniques ───────────────────────────────── -->
+    <div class="section" style="margin-top:16px">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="icon" style="background:rgba(168,85,247,.1);color:#a855f7">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/>
+            </svg>
+          </span>
+          Weaponization techniques
+        </div>
+        <div class="evasion-presets">
+          <button class="btn btn-secondary btn-sm" data-weapon-preset="off">All off</button>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="evasion-grid">
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="wpUnhook">
+            <div>
+              <div class="setting-label">ntdll unhooking</div>
+              <div class="setting-desc">Restores the pristine ntdll.dll .text section from disk before execution, stripping EDR user-mode inline hooks</div>
+            </div>
+          </label>
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="wpMitigation">
+            <div>
+              <div class="setting-label">DLL mitigation policy</div>
+              <div class="setting-desc">Launches PowerShell stages with PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY blocking non-Microsoft DLLs, preventing EDR sensor injection</div>
+            </div>
+          </label>
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="wpLolbin">
+            <div>
+              <div class="setting-label">LOLBin cradle (mshta)</div>
+              <div class="setting-desc">Serves stage1 as an HTA; the clipboard command becomes mshta, moving initial execution off powershell.exe</div>
+            </div>
+          </label>
+        </div>
+        <div class="evasion-status" id="weaponStatus"></div>
+      </div>
+    </div>
 
   </div><!-- /tabSettings -->
 
@@ -714,6 +819,42 @@ tr:hover .id-cell .copy-id { opacity: 1 }
 <script>
 const byId = id => document.getElementById(id);
 let currentToolId = '';
+
+/* ── Clipboard helper (works on plain HTTP via legacy fallback) ──── */
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch(_){}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch(_){ return false; }
+}
+
+function flashBtn(btn, ok, origText) {
+  btn.textContent = ok ? 'Copied!' : 'Copy failed';
+  btn.style.color = ok ? 'var(--green)' : 'var(--red)';
+  setTimeout(() => { btn.textContent = origText; btn.style.color = ''; }, 1500);
+}
+
+const SVG_COPY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+const SVG_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+const SVG_X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
+function flashIcon(btn, ok) {
+  btn.innerHTML = ok ? SVG_CHECK : SVG_X;
+  btn.style.color = ok ? 'var(--green)' : 'var(--red)';
+  setTimeout(() => { btn.innerHTML = SVG_COPY; btn.style.color = ''; }, 1500);
+}
 
 /* ── Tab switching ───────────────────────────────────────────────── */
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -814,51 +955,167 @@ diffSelect.addEventListener('change', async () => {
 
 loadDifficulty();
 
-/* ── Evasion selector ────────────────────────────────────────── */
-const evasionSelect = byId('evasion');
-let currentEvasion = 'off';
+/* ── Evasion technique toggles ──────────────────────────────── */
+const evCheckboxes = {
+  amsi: byId('evAmsi'),
+  etw: byId('evEtw'),
+  cradle: byId('evCradle'),
+  strings: byId('evStrings'),
+};
+const evasionStatus = byId('evasionStatus');
+let currentFlags = {amsi:false, etw:false, cradle:false, strings:false};
+
+const EVASION_PRESETS = {
+  off:       {amsi:false, etw:false, cradle:false, strings:false},
+  standard:  {amsi:true,  etw:false, cradle:false, strings:false},
+  full:      {amsi:true,  etw:true,  cradle:true,  strings:true},
+};
+
+function syncCheckboxes(flags) {
+  for (const [k, cb] of Object.entries(evCheckboxes)) cb.checked = flags[k];
+  currentFlags = {...flags};
+  updatePresetButtons();
+}
+
+function updatePresetButtons() {
+  document.querySelectorAll('[data-preset]').forEach(btn => {
+    const preset = EVASION_PRESETS[btn.dataset.preset];
+    const match = Object.keys(preset).every(k => preset[k] === currentFlags[k]);
+    btn.classList.toggle('active', match);
+  });
+}
+
+async function sendEvasionFlags(flags) {
+  evasionStatus.className = 'evasion-status';
+  evasionStatus.textContent = 'Applying\u2026';
+  try {
+    const res = await fetch('/api/evasion', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({flags}),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      syncCheckboxes(data.flags);
+      evasionStatus.className = 'evasion-status ok';
+      evasionStatus.textContent = '\u2713 ' + data.level;
+    } else {
+      evasionStatus.className = 'evasion-status err';
+      evasionStatus.textContent = data.error;
+    }
+  } catch(e) {
+    evasionStatus.className = 'evasion-status err';
+    evasionStatus.textContent = e.message;
+  }
+}
 
 async function loadEvasion() {
   try {
     const res = await fetch('/api/evasion');
     if (!res.ok) return;
     const data = await res.json();
-    currentEvasion = data.level;
-    evasionSelect.value = data.level;
+    syncCheckboxes(data.flags);
   } catch(_){}
 }
 
-evasionSelect.addEventListener('change', async () => {
-  const want = evasionSelect.value;
-  const prev = currentEvasion;
-  evasionSelect.disabled = true;
-  try {
-    const res = await fetch('/api/evasion', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({level: want}),
-    });
-    const data = await res.json();
-    if (data.ok) { currentEvasion = data.level; evasionSelect.value = data.level; }
-    else evasionSelect.value = prev;
-  } catch(_) {
-    evasionSelect.value = prev;
-  }
-  evasionSelect.disabled = false;
+for (const [key, cb] of Object.entries(evCheckboxes)) {
+  cb.addEventListener('change', () => {
+    const flags = {};
+    for (const [k, c] of Object.entries(evCheckboxes)) flags[k] = c.checked;
+    sendEvasionFlags(flags);
+  });
+}
+
+document.querySelectorAll('[data-preset]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const preset = EVASION_PRESETS[btn.dataset.preset];
+    if (preset) sendEvasionFlags({...preset});
+  });
 });
 
 loadEvasion();
 
+/* ── Weaponization technique toggles ─────────────────────────── */
+const wpCheckboxes = {
+  unhook: byId('wpUnhook'),
+  mitigation: byId('wpMitigation'),
+  lolbin: byId('wpLolbin'),
+};
+const weaponStatus = byId('weaponStatus');
+let currentWeaponFlags = {unhook:false, mitigation:false, lolbin:false};
+
+const WEAPON_PRESETS = {
+  off: {unhook:false, mitigation:false, lolbin:false},
+};
+
+function syncWeaponCheckboxes(flags) {
+  for (const [k, cb] of Object.entries(wpCheckboxes)) cb.checked = flags[k];
+  currentWeaponFlags = {...flags};
+  updateWeaponPresetButtons();
+}
+
+function updateWeaponPresetButtons() {
+  document.querySelectorAll('[data-weapon-preset]').forEach(btn => {
+    const preset = WEAPON_PRESETS[btn.dataset.weaponPreset];
+    const match = Object.keys(preset).every(k => preset[k] === currentWeaponFlags[k]);
+    btn.classList.toggle('active', match);
+  });
+}
+
+async function sendWeaponFlags(flags) {
+  weaponStatus.className = 'evasion-status';
+  weaponStatus.textContent = 'Applying\u2026';
+  try {
+    const res = await fetch('/api/weaponization', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({flags}),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      syncWeaponCheckboxes(data.flags);
+      weaponStatus.className = 'evasion-status ok';
+      weaponStatus.textContent = '\u2713 Applied';
+    } else {
+      weaponStatus.className = 'evasion-status err';
+      weaponStatus.textContent = data.error;
+    }
+  } catch(e) {
+    weaponStatus.className = 'evasion-status err';
+    weaponStatus.textContent = e.message;
+  }
+}
+
+async function loadWeapon() {
+  try {
+    const res = await fetch('/api/weaponization');
+    if (!res.ok) return;
+    const data = await res.json();
+    syncWeaponCheckboxes(data.flags);
+  } catch(_){}
+}
+
+for (const [key, cb] of Object.entries(wpCheckboxes)) {
+  cb.addEventListener('change', () => {
+    const flags = {};
+    for (const [k, c] of Object.entries(wpCheckboxes)) flags[k] = c.checked;
+    sendWeaponFlags(flags);
+  });
+}
+
+document.querySelectorAll('[data-weapon-preset]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const preset = WEAPON_PRESETS[btn.dataset.weaponPreset];
+    if (preset) sendWeaponFlags({...preset});
+  });
+});
+
+loadWeapon();
+
 /* ── URL copy button ─────────────────────────────────────────── */
-byId('urlCopy').addEventListener('click', () => {
+byId('urlCopy').addEventListener('click', async () => {
   const url = byId('url').textContent;
   if (!url || url === 'Loading\u2026' || url === 'Starting\u2026') return;
-  const btn = byId('urlCopy');
-  navigator.clipboard.writeText(url).then(() => {
-    btn.textContent = 'Copied';
-    setTimeout(() => {
-      btn.textContent = 'Copy link';
-    }, 1500);
-  });
+  const ok = await copyText(url);
+  flashBtn(byId('urlCopy'), ok, 'Copy link');
 });
 
 /* ── Credentials (masked values with reveal toggle) ───────────── */
@@ -919,15 +1176,9 @@ function renderCredentials() {
     copy.className = 'cred-copy';
     copy.title = 'Copy to clipboard';
     copy.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
-    copy.addEventListener('click', () => {
-      navigator.clipboard.writeText(field.value).then(() => {
-        copy.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
-        copy.style.color = 'var(--green)';
-        setTimeout(() => {
-          copy.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
-          copy.style.color = '';
-        }, 1500);
-      });
+    copy.addEventListener('click', async () => {
+      const ok = await copyText(field.value);
+      flashIcon(copy, ok);
     });
 
     row.append(label, value, toggle, copy);
@@ -1125,15 +1376,9 @@ async function refresh(){
         copyBtn.className = 'copy-id';
         copyBtn.title = 'Copy ID';
         copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
-        copyBtn.addEventListener('click', () => {
-          navigator.clipboard.writeText(p.id).then(() => {
-            copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>';
-            copyBtn.style.color = 'var(--green)';
-            setTimeout(() => {
-              copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
-              copyBtn.style.color = '';
-            }, 1500);
-          });
+        copyBtn.addEventListener('click', async () => {
+          const ok = await copyText(p.id);
+          flashIcon(copyBtn, ok);
         });
         idCell.append(idText, copyBtn);
         tdConnId.append(idCell);
