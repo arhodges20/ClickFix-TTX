@@ -266,6 +266,72 @@ tbody tr:hover { background: rgba(255,255,255,.02) }
   color: var(--text);
 }
 
+/* ── Credentials (masked) ────────────────────────────────────────── */
+.cred-row {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.cred-row + .cred-row { margin-top: 8px }
+.cred-label {
+  font: 500 11px var(--sans);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--text-dim);
+  min-width: 130px;
+  flex-shrink: 0;
+}
+.cred-value {
+  flex: 1;
+  font: 400 13px var(--mono);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.cred-value.masked { color: var(--text-muted); letter-spacing: .1em }
+.cred-toggle {
+  background: none; border: none; color: var(--text-dim);
+  cursor: pointer; padding: 4px; border-radius: 4px;
+  display: grid; place-items: center; flex-shrink: 0;
+  transition: color .15s;
+}
+.cred-toggle:hover { color: var(--text) }
+.cred-copy {
+  background: none; border: none; color: var(--text-dim);
+  cursor: pointer; padding: 4px; border-radius: 4px;
+  display: grid; place-items: center; flex-shrink: 0;
+  transition: color .15s;
+}
+.cred-copy:hover { color: var(--accent) }
+.cred-empty {
+  margin-top: 12px;
+  font: 400 12px var(--mono);
+  color: var(--text-muted);
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* ── Available hosts table extras ─────────────────────────────────── */
+.id-cell {
+  display: flex; align-items: center; gap: 6px;
+}
+.id-cell .copy-id {
+  background: none; border: none; color: var(--text-dim);
+  cursor: pointer; padding: 2px; border-radius: 3px;
+  display: grid; place-items: center;
+  transition: color .15s;
+  opacity: 0;
+}
+tr:hover .id-cell .copy-id { opacity: 1 }
+.id-cell .copy-id:hover { color: var(--accent) }
+.chip-ready { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border) }
+.icon-purple { background: rgba(168,85,247,.1); color: #a855f7 }
+
 /* ── Error ───────────────────────────────────────────────────────── */
 #error { color: var(--red); font: 400 12px var(--mono); min-height: 0; padding: 0 20px }
 #error:empty { display: none }
@@ -342,6 +408,34 @@ tbody tr:hover { background: rgba(255,255,255,.02) }
         <button class="btn btn-primary" id="rmmSwitch">Switch module</button>
       </div>
       <div class="switch-msg" id="rmmMsg"></div>
+      <div id="credentialsContainer"></div>
+    </div>
+  </div>
+
+  <!-- ── Available hosts ────────────────────────────────────────── -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">
+        <span class="icon icon-purple">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
+          </svg>
+        </span>
+        Available Hosts
+      </div>
+      <div class="topbar-meta" id="hostCount" style="font-size:12px">0 ready</div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>Machine</th><th>Module</th><th>Connection ID</th><th>Password</th><th>Status</th>
+        </tr></thead>
+        <tbody id="hostRows"></tbody>
+      </table>
+    </div>
+    <div id="hostEmpty" class="empty-state">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      <div>No hosts ready for connection yet</div>
     </div>
   </div>
 
@@ -463,6 +557,7 @@ byId('rmmSwitch').addEventListener('click', async () => {
       msg.textContent = '✓ ' + data.message;
       currentToolId = toolId;
       refresh();
+      loadCredentials();
     } else {
       msg.className = 'switch-msg err';
       msg.textContent = data.error;
@@ -475,6 +570,82 @@ byId('rmmSwitch').addEventListener('click', async () => {
 });
 
 loadTools();
+
+/* ── Credentials (masked values with reveal toggle) ───────────── */
+const credContainer = byId('credentialsContainer');
+let credentialsCache = null;
+
+async function loadCredentials() {
+  try {
+    const res = await fetch('/api/credentials');
+    if (!res.ok) return;
+    credentialsCache = await res.json();
+    renderCredentials();
+  } catch(_){}
+}
+
+function renderCredentials() {
+  if (!credentialsCache || !credentialsCache.fields.length) {
+    credContainer.innerHTML = '';
+    return;
+  }
+  credContainer.innerHTML = '';
+  for (const field of credentialsCache.fields) {
+    if (!field.value) {
+      const empty = document.createElement('div');
+      empty.className = 'cred-empty';
+      empty.textContent = field.label + ': not configured';
+      credContainer.append(empty);
+      continue;
+    }
+    const row = document.createElement('div');
+    row.className = 'cred-row';
+
+    const label = document.createElement('span');
+    label.className = 'cred-label';
+    label.textContent = field.label;
+
+    const value = document.createElement('span');
+    value.className = 'cred-value masked';
+    value.textContent = '••••••••';
+    value.dataset.real = field.value;
+    value.dataset.visible = 'false';
+
+    const toggle = document.createElement('button');
+    toggle.className = 'cred-toggle';
+    toggle.title = 'Show / hide';
+    toggle.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    toggle.addEventListener('click', () => {
+      const show = value.dataset.visible === 'false';
+      value.textContent = show ? value.dataset.real : '••••••••';
+      value.className = show ? 'cred-value' : 'cred-value masked';
+      value.dataset.visible = show ? 'true' : 'false';
+      toggle.innerHTML = show
+        ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'
+        : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    });
+
+    const copy = document.createElement('button');
+    copy.className = 'cred-copy';
+    copy.title = 'Copy to clipboard';
+    copy.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+    copy.addEventListener('click', () => {
+      navigator.clipboard.writeText(field.value).then(() => {
+        copy.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+        copy.style.color = 'var(--green)';
+        setTimeout(() => {
+          copy.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+          copy.style.color = '';
+        }, 1500);
+      });
+    });
+
+    row.append(label, value, toggle, copy);
+    credContainer.append(row);
+  }
+}
+
+loadCredentials();
 
 /* ── Chip helper ──────────────────────────────────────────────── */
 function chip(text, type) {
@@ -505,7 +676,7 @@ async function refresh(){
     for (const event of events) {
       if (!event.host) continue;
       if (!machines.has(event.host))
-        machines.set(event.host, { stage:false, module:'Waiting', password:'—', id:false });
+        machines.set(event.host, { stage:false, module:'Waiting', password:'—', id:'', toolHint:'' });
       const progress = machines.get(event.host);
       const stage = event.stage;
       if (stage === 'stage1-start') progress.stage = true;
@@ -514,7 +685,10 @@ async function refresh(){
       if (stage === 'rustdesk-password-set') progress.password = 'Confirmed';
       if (stage === 'rustdesk-password-unverified') progress.password = 'Needs check';
       if (stage === 'rustdesk-password-failed') progress.password = 'Failed';
-      if (stage.startsWith('rustdesk-id-') && stage !== 'rustdesk-id-unknown') progress.id = true;
+      if (stage.startsWith('rustdesk-id-') && stage !== 'rustdesk-id-unknown')
+        progress.id = stage.replace('rustdesk-id-', '');
+      // Track which tool this machine ran
+      if (stage.startsWith('rmm-start-')) progress.toolHint = stage.replace('rmm-start-', '');
     }
 
     byId('machines').textContent = machines.size;
@@ -552,6 +726,81 @@ async function refresh(){
       progressRows.append(tr);
     }
     byId('progressEmpty').hidden = machines.size > 0;
+
+    /* ── Available hosts ───────────────────────────────────────── */
+    const hostRows = byId('hostRows');
+    hostRows.replaceChildren();
+    let readyCount = 0;
+
+    for (const [host, p] of [...machines].sort((a,b) => a[0].localeCompare(b[0]))) {
+      // Only show machines that have at least reached stage 1
+      if (!p.stage) continue;
+
+      const tr = document.createElement('tr');
+
+      // Machine name
+      const tdHost = document.createElement('td');
+      tdHost.textContent = host;
+      tr.append(tdHost);
+
+      // Module name
+      const tdTool = document.createElement('td');
+      tdTool.textContent = p.toolHint || '—';
+      tr.append(tdTool);
+
+      // Connection ID with copy button
+      const tdConnId = document.createElement('td');
+      if (p.id) {
+        const idCell = document.createElement('div');
+        idCell.className = 'id-cell';
+        const idText = document.createElement('span');
+        idText.textContent = p.id;
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'copy-id';
+        copyBtn.title = 'Copy ID';
+        copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+        copyBtn.addEventListener('click', () => {
+          navigator.clipboard.writeText(p.id).then(() => {
+            copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>';
+            copyBtn.style.color = 'var(--green)';
+            setTimeout(() => {
+              copyBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+              copyBtn.style.color = '';
+            }, 1500);
+          });
+        });
+        idCell.append(idText, copyBtn);
+        tdConnId.append(idCell);
+      } else {
+        tdConnId.append(chip('—', 'wait'));
+      }
+      tr.append(tdConnId);
+
+      // Password status
+      const tdPw = document.createElement('td');
+      if (p.password === 'Confirmed') tdPw.append(chip('Confirmed', 'ok'));
+      else if (p.password === 'Needs check') tdPw.append(chip('Needs check', 'warn'));
+      else if (p.password === 'Failed') tdPw.append(chip('Failed', 'bad'));
+      else tdPw.append(chip('—', 'wait'));
+      tr.append(tdPw);
+
+      // Overall status
+      const tdStatus = document.createElement('td');
+      const isReady = p.module === 'Installed' && (p.id || p.toolHint !== 'rustdesk');
+      if (isReady) { tdStatus.append(chip('Ready', 'ok')); readyCount++; }
+      else if (p.module === 'Installed') tdStatus.append(chip('Partial', 'warn'));
+      else if (p.module === 'Check log') tdStatus.append(chip('Error', 'bad'));
+      else tdStatus.append(chip('In progress', 'wait'));
+      tr.append(tdStatus);
+
+      hostRows.append(tr);
+    }
+
+    const hasHosts = hostRows.children.length > 0;
+    byId('hostEmpty').hidden = hasHosts;
+    byId('hostCount').textContent = readyCount + ' ready';
+
+    // (progressRows append and progressEmpty toggle handled above)
 
     /* ── Event timeline ────────────────────────────────────────── */
     const filter = byId('machineFilter'), selected = filter.value;

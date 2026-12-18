@@ -127,6 +127,30 @@ class FacilitatorTests(unittest.TestCase):
                     httpd.shutdown()
                     httpd.server_close()
 
+    def test_credentials_api_returns_active_tool_secrets(self):
+        """GET /api/credentials returns masked-ready credential fields."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / '.active-rmm').write_text('rustdesk (RustDesk Host)')
+            rmm_dir = root / 'rmm' / 'rustdesk'
+            rmm_dir.mkdir(parents=True)
+            (rmm_dir / 'manifest').write_text('TOOL_ID=rustdesk\nPAYLOAD_FILE=rustdesk-host.exe\n')
+            with patch.object(server, 'ROOT', root), patch.dict(os.environ, {'RUSTDESK_PASSWORD': 'hunter2'}):
+                httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
+                thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    base = f'http://127.0.0.1:{httpd.server_port}'
+                    with urlopen(base + '/api/credentials') as response:
+                        data = json.load(response)
+                    self.assertEqual(data['tool_id'], 'rustdesk')
+                    self.assertEqual(len(data['fields']), 1)
+                    self.assertEqual(data['fields'][0]['label'], 'Unattended password')
+                    self.assertEqual(data['fields'][0]['value'], 'hunter2')
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+
     def test_cors_preflight(self):
         """OPTIONS requests return CORS headers for the in-page console."""
         with tempfile.TemporaryDirectory() as temporary:
