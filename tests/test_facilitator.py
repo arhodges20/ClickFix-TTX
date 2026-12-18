@@ -474,16 +474,12 @@ class FacilitatorTests(unittest.TestCase):
                         data = json.load(response)
                     self.assertTrue(data['ok'])
                     html = (root / 'index.html').read_text()
-                    # Standard evasion uses -enc to avoid interpolation
-                    self.assertIn('-enc ', html)
+                    # Standard evasion uses -c with inline command
+                    self.assertIn('-c "', html)
                     self.assertNotIn('iwr ', html)
-                    # Decode the base64 payload and verify AMSI bypass cradle
-                    enc_m = re.search(r'-enc\s+([A-Za-z0-9+/=]+)', html)
-                    self.assertIsNotNone(enc_m)
-                    decoded = base64.b64decode(enc_m.group(1)).decode('utf-16-le')
-                    self.assertIn('msiInit', decoded)
-                    self.assertIn('Net.WebClient', decoded)
-                    self.assertIn('test.example.com', decoded)
+                    self.assertIn('msiInit', html)
+                    self.assertIn('Net.WebClient', html)
+                    self.assertIn('test.example.com', html)
                     # Switch to full — adds ETW patch + cradle obfuscation
                     body = json.dumps({'level': 'full'}).encode()
                     req = Request(base + '/api/evasion', data=body,
@@ -491,15 +487,9 @@ class FacilitatorTests(unittest.TestCase):
                     with urlopen(req) as response:
                         json.load(response)
                     html = (root / 'index.html').read_text()
-                    self.assertIn('-enc ', html)
-                    # Literals should not appear in raw HTML
-                    self.assertNotIn('IEX(', html)
-                    self.assertNotIn('PSEtwLogProvider', html)
-                    # Decode and verify full evasion content
-                    enc_m = re.search(r'-enc\s+([A-Za-z0-9+/=]+)', html)
-                    decoded = base64.b64decode(enc_m.group(1)).decode('utf-16-le')
-                    self.assertIn('PSEtwLogProvider', decoded)
-                    self.assertIn('scriptblock', decoded)
+                    self.assertIn('-c "', html)
+                    self.assertIn('PSEtwLogProvider', html)
+                    self.assertIn('scriptblock', html)
                     # Revert to off — restores original iwr format
                     body = json.dumps({'level': 'off'}).encode()
                     req = Request(base + '/api/evasion', data=body,
@@ -586,19 +576,12 @@ class FacilitatorTests(unittest.TestCase):
                         data = json.load(response)
                     self.assertTrue(data['ok'])
                     html = (root / 'index.html').read_text()
-                    # Evasion cradles use -enc to avoid interpolation issues
-                    self.assertIn('-enc ', html)
-                    # Literals should not appear in the raw HTML
+                    # Cradle uses -c with inline obfuscated command
+                    self.assertIn('-c "', html)
                     self.assertNotIn('IEX(', html)
-                    self.assertNotIn('Net.WebClient', html)
-                    self.assertNotIn('DownloadString', html)
-                    # Decode the base64 payload and verify the obfuscated content
-                    enc_m = re.search(r'-enc\s+([A-Za-z0-9+/=]+)', html)
-                    self.assertIsNotNone(enc_m)
-                    decoded = base64.b64decode(enc_m.group(1)).decode('utf-16-le')
-                    self.assertIn('test.example.com', decoded)
-                    self.assertIn('scriptblock', decoded)
-                    self.assertIn("'Net.Web','Client'", decoded)
+                    self.assertIn('test.example.com', html)
+                    self.assertIn('scriptblock', html)
+                    self.assertIn("'Net.Web','Client'", html)
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
@@ -906,8 +889,8 @@ class FacilitatorTests(unittest.TestCase):
                     server._weapon_flags = saved_wp
                     server._difficulty = 'normal'
 
-    def test_enc_cradle_with_partial_evasion_and_weapon(self):
-        """The -enc cradle path works with amsi+cradle+strings+unhook+mitigation (no ETW, no LOLBin)."""
+    def test_cradle_with_partial_evasion_and_weapon(self):
+        """Cradle + body transforms compose with amsi+cradle+strings+unhook+mitigation (no ETW, no LOLBin)."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             index_html = (
@@ -947,27 +930,19 @@ class FacilitatorTests(unittest.TestCase):
                             data = json.load(response)
                         self.assertTrue(data['ok'])
 
-                    # Cradle should use -enc (not -c) since evasion is active
+                    # Cradle should use -c with inline command (not -enc)
                     html = (root / 'index.html').read_text()
                     m = re.search(r'let PAYLOAD_COMMAND = `([^`]+)`;', html)
                     self.assertIsNotNone(m, "PAYLOAD_COMMAND not found in index.html")
                     payload_cmd = m.group(1)
-                    self.assertIn('-enc ', payload_cmd)
+                    self.assertIn('-c "', payload_cmd)
                     self.assertNotIn('mshta', payload_cmd)
-
-                    # Decode the -enc base64 and verify it's valid
-                    enc_match = re.search(r'-enc\s+(\S+)', payload_cmd)
-                    self.assertIsNotNone(enc_match)
-                    decoded = base64.b64decode(enc_match.group(1)).decode('utf-16-le')
-                    # Must contain AMSI bypass
-                    self.assertIn('msiInit', decoded)
-                    # Must contain TLS 1.2 fix
-                    self.assertIn('Tls12', decoded)
-                    # Must contain obfuscated cradle (scriptblock::Create)
-                    self.assertIn('scriptblock', decoded)
-                    self.assertIn('Create', decoded)
-                    # Must contain the stage1.ps1 URL
-                    self.assertIn('http://test.example.com/ttx/stage1.ps1', decoded)
+                    self.assertNotIn('-enc ', payload_cmd)
+                    # Verify cradle contents inline
+                    self.assertIn('msiInit', payload_cmd)
+                    self.assertIn('Tls12', payload_cmd)
+                    self.assertIn('scriptblock', payload_cmd)
+                    self.assertIn('http://test.example.com/ttx/stage1.ps1', payload_cmd)
 
                     # Script body is compressed (extra-hard), verify via decompression
                     result = (script_dir / 'install.ps1').read_text()
