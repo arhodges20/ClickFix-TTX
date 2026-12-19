@@ -7,7 +7,6 @@
 This lab runs a fake CAPTCHA exercise with a facilitator dashboard. A participant follows the page's prompt on a Windows test VM. The lab records each reported stage and runs the tool module selected by the facilitator. The included modules are RustDesk, Splashtop Streamer, and a Beaconator C2 beacon.
 
 Facilitators can use the [facilitator overview](FACILITATOR_OVERVIEW.md) as a quick reference for the scenario, event meanings, and dashboard limits.
-For the proposed 0.3.0 merge, see the [release review](RELEASE_REVIEW_0.3.0.md) for the branch changes and validation still needed on Windows.
 
 Use only systems and participants authorized for the exercise. Plan to restore the Windows VM after each rehearsal.
 
