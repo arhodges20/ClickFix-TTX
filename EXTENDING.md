@@ -24,10 +24,10 @@ The repository keeps exercise delivery, facilitator display, and Windows reset s
 | `entrypoint.sh` | Prepares served copies, starts the web services and participant tunnel, activates the selected module, and applies the session URL. |
 | `facilitator/prepare.py` | Copies module source files into the served tree and replaces deployment values for the built-in modules. A new module's settings need an explicit mapping here. |
 | `ttx/select-rmm.sh` and `ttx/set-url.sh` | Set the active module in the served loader and update session URLs in served scripts. Module `install.ps1` files are included in URL rewriting. |
-| `facilitator/server.py` | Reads event requests from the web log, supplies dashboard data, and handles live module, configuration, difficulty, and evasion settings. |
+| `facilitator/server.py` | Reads event requests from the web log, supplies dashboard data, and handles live module, configuration, difficulty, evasion, and weaponization settings. |
 | `cleanup-scripts/Remove-ClickFixTTX.ps1` | Resets known Windows artifacts and checks for survivors through `Get-TTXArtifacts`. New modules are not covered automatically. |
 
-Module source files in the checkout remain unchanged when the container prepares a session. The container serves prepared copies. Settings changed in the dashboard update the running container and served copies; they do **not** write back to `.env`. After a container restart, `.env` supplies the initial deployment values and selected module again. Difficulty and evasion reset to Normal and Off.
+Module source files in the checkout remain unchanged when the container prepares a session. The container serves prepared copies. Settings changed in the dashboard update the running container and served copies; they do **not** write back to `.env`. After a container restart, `.env` supplies the initial deployment values and selected module again. Difficulty, evasion, and weaponization reset to Normal and Off.
 
 ## Adding a module: integration checklist
 
@@ -38,7 +38,7 @@ The built-in module folders under `ttx/rmm/` show the current format. Keep a new
 3. **Deployment inputs:** if the module needs configuration beyond its payload file, add the setting to `.env.example` and Compose, map it in `facilitator/prepare.py`, decide whether it belongs in the dashboard's editable configuration, and add a relevant preflight check. Manifest discovery alone does none of this.
 4. **Observability:** define clear module event names and update dashboard interpretation only where the new events need a new status rule. Add the meanings and limits of those events to the [facilitator overview](FACILITATOR_OVERVIEW.md). An event should describe an observation, not claim verified access.
 5. **Reset:** add a clearly marked cleanup section to `cleanup-scripts/Remove-ClickFixTTX.ps1`. Include the new module's processes, services, paths, and Add/Remove Programs names in `Get-TTXArtifacts` so `-VerifyOnly` can detect what remains. Keep the cleanup guide current.
-6. **Validation:** check the manifest, payload presence, served-copy preparation, dashboard status, and reset behavior in an isolated lab. Run `python -m pytest tests/` and add focused tests for any new preparation, API, or status behavior.
+6. **Validation:** check the manifest, payload presence, served-copy preparation, dashboard status, and reset behavior in an isolated lab. Run `python -m unittest discover -s tests` (the tests use the standard library) and add focused tests for any new preparation, API, or status behavior. Validate the exact participant launch configuration separately on Windows; the repository tests do not exercise the Run dialog.
 
 ### Manifest fields
 
@@ -54,11 +54,13 @@ The menu and dashboard discover manifests automatically. A visible menu entry or
 
 ## Changing the facilitator view or scenario
 
-The dashboard's **Dashboard** tab shows status, available hosts, machine progress, and the event timeline. Its **Settings** tab contains module selection, deployment values, and script difficulty/evasion choices. The participant page in `ttx/index.html` is a separate surface. Update the appropriate surface and its explanatory text together; do not assume that a dashboard label proves a product connection. The [facilitator overview](FACILITATOR_OVERVIEW.md) documents what the current events actually establish.
+The dashboard's **Dashboard** tab shows status, available hosts, machine progress, and the event timeline. Its **Settings** tab contains module selection, deployment values, script difficulty/evasion choices, and weaponization toggles. The participant page in `ttx/index.html` is a separate surface. Update the appropriate surface and its explanatory text together; do not assume that a dashboard label proves a product connection. The [facilitator overview](FACILITATOR_OVERVIEW.md) documents what the current events actually establish.
 
 For new event types, review both the server parser in `facilitator/server.py` and the client-side progress rules in `facilitator/index.html`. The server reads `/beacon` requests from the web log; the dashboard groups them by reported machine name. The displayed Ready/Installed labels are computed from event names and may need adjustment for a new module. Exported CSV contains the event timeline, not a separate confirmation from the RMM product.
 
 The dashboard has no login or HTTPS and can return deployment values through its API. Keep port 3000 within the intended lab network when adding controls or data to this surface.
+
+The dashboard's Run budget reports only clipboard command length. Keep the [release review](RELEASE_REVIEW_0.3.0.md) current when a branch changes launch behavior, test coverage, or cleanup expectations.
 
 ## Review before sharing a change
 

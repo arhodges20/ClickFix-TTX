@@ -30,14 +30,14 @@ The first-stage script starts the loader in a separate process, so its later eve
 | [ttx/set-url.sh](ttx/set-url.sh) | Updates the served page and scripts with this session's participant tunnel URL; writes `.current-url`. |
 | `nginx` and [facilitator/server.py](facilitator/server.py) | Serve the participant content and read its event requests. The dashboard is separate on the Docker host's port 3000. |
 
-A live Settings change can regenerate served files, but a Windows file already downloaded by a participant may still contain the prior selection or values. Dashboard changes do not update `.env`; a container restart starts from `.env` again. Difficulty and evasion settings may also change the served script's appearance compared with its source file in the repository.
+A live Settings change can regenerate served files, but a Windows file already downloaded by a participant may still contain the prior selection or values. Dashboard changes do not update `.env`; a container restart starts from `.env` again. Difficulty and evasion settings may also change the served script's appearance compared with its source file in the repository. Weaponization toggles go further: they change how the served scripts execute on participant machines (ntdll unhooking, DLL mitigation policy on child processes, and an mshta-based first-stage cradle) rather than only how the scripts read.
 
 ## Participant chain: exact files and events
 
 | Step | File or Windows artifact | What happens | Event sent, and when |
 | --- | --- | --- | --- |
 | 1. Lure | [ttx/index.html](ttx/index.html) | The participant page presents the fake CAPTCHA prompt. A browser copy happens locally. | **None.** A copy alone is not proof of execution. |
-| 2. First contact | [ttx/stage1.ps1](ttx/stage1.ps1) | The first script contacts the lab server. It is not itself saved as a local `stage1.ps1` by this chain. | `stage1-start` at the start of the script. |
+| 2. First contact | [ttx/stage1.ps1](ttx/stage1.ps1) | The first script contacts the lab server. It is not itself saved as a local `stage1.ps1` by this chain. | `stage1-start` when the script reaches its first beacon call; configured pre-execution headers run before it. |
 | 3. Loader file | `%PUBLIC%\WindowsVerification.ps1`, sourced from [ttx/rmm.ps1](ttx/rmm.ps1) | The first stage downloads the selected loader into the public Windows folder. | `dropped` only after the file-presence check passes; this does not check its contents. |
 | 4. First loader launch | `%PUBLIC%\WindowsVerification.ps1` | The first stage asks Windows to start the saved loader in another PowerShell process. | `first-exec` **before** the launch attempt, not a process-start confirmation. |
 | 5. Logon task | Scheduled task `WindowsVerification` | The first stage attempts to register a task for the current user's logon that runs the saved loader. | `persist` **before** registration; `done` after the registration attempt. Neither proves the task was created. |
@@ -85,6 +85,41 @@ Source: [ttx/rmm/simplebeacon/install.ps1](ttx/rmm/simplebeacon/install.ps1); pa
 | Process check | `simplebeacon-running` or `simplebeacon-notready` | A matching process appeared within the wait period, or it did not. Confirm any actual check-in in the Beaconator console. |
 
 **Current dashboard quirk:** Machine Progress treats names ending in `-installed` or `-already-running` as Installed. A first `simplebeacon-running` event does **not** meet that rule, so the module column may still read Waiting even though Event Timeline shows the process report. Use the timeline and Beaconator console for this path.
+
+## Difficulty, evasion, and weaponization settings
+
+The **Settings** tab lets a facilitator change these at runtime. Toggles can be combined, although some combinations produce a clipboard command over the Run budget. Changes take effect on the next script download; previously downloaded files retain their earlier content.
+
+### Difficulty
+
+| Mode | What changes |
+| --- | --- |
+| Normal | No difficulty transform is applied; selected evasion and weaponization transforms can still modify served scripts. |
+| Hard | Comments are stripped from served scripts. |
+| Extra-hard | The script body is compressed into a gzip + base64 + `Invoke-Expression` one-liner. Headers (evasion/weaponization stubs) stay outside the blob. |
+
+### Evasion
+
+| Toggle | What it adds |
+| --- | --- |
+| AMSI bypass | Patches the `amsiInitFailed` field via reflection so AMSI scans return without inspecting content. |
+| ETW patch | Disables `PSEtwLogProvider` to suppress script-block logging. **Adds a random 30–120 second sleep at each stage**; this is expected, not a hang. |
+| Cradle obfuscation | Replaces the `IEX(…Net.WebClient…)` download cradle with format-operator variable indirection and `[scriptblock]::Create()`. |
+| String break | Replaces detectable cmdlet names (`Invoke-WebRequest`, `Start-Process`, etc.) with `-f` format-operator expressions. |
+
+The participant workflow targets the **Windows Run dialog**. The facilitator measures the generated clipboard value against a conservative 259-character Run budget and shows a warning when a selected combination exceeds it. With LOLBin enabled, this measures only the short `mshta` value; the downloaded HTA's embedded PowerShell command is not covered by the length check. Command Prompt, Windows PowerShell, and PowerShell 7 are separate parsing surfaces and are not validated paste targets for the same clipboard value.
+
+The length check prevents a silent compatibility claim; it does not replace an end-to-end Windows test. Before an exercise, validate the exact configuration through the Run dialog on the same Windows version used by participants and confirm that the `stage1-start` request reaches the facilitator.
+
+### Weaponization
+
+| Toggle | What it adds |
+| --- | --- |
+| Ntdll unhook | Prepends a routine that attempts to copy the on-disk `ntdll.dll` `.text` section over the loaded section. It catches failures without reporting them. |
+| DLL mitigation | Rewrites selected child PowerShell launches to call a function that attempts `PROCESS_CREATION_MITIGATION_POLICY_BLOCK_NON_MICROSOFT_BINARIES_ALWAYS_ON`. Its fallback starts a plain hidden process if the attempt throws; the dashboard does not verify the policy. |
+| LOLBin cradle | Switches the clipboard command from `powershell …` to `mshta <url>/stage1.hta`. The HTA's VBScript runs the PowerShell cradle, moving initial execution off `powershell.exe`. |
+
+All three groups reset to Normal / Off when the container restarts; dashboard changes do not persist to `.env`.
 
 ## How an event reaches the facilitator
 
