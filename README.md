@@ -78,13 +78,15 @@ The **Settings** tab exposes three groups of toggles that change the served scri
 | **Evasion** | AMSI bypass, ETW patch, Cradle obfuscation, String break | Individual flags that add bypass stubs, obfuscate the download cradle, or replace detectable cmdlet names with format-operator expressions. |
 | **Weaponization** | Ntdll unhook, DLL mitigation, LOLBin cradle | Unhooking restores ntdll from disk, mitigation sets a DLL signing policy on child processes, and LOLBin switches the first-stage clipboard command from `powershell` to `mshta`. |
 
-Toggles can be combined freely. The ETW patch adds a random 30–120 second sleep at each stage; this is expected behavior, not a hang. Changes apply immediately to the next script download; a file already on the participant VM keeps its prior version.
+Toggles can be combined, but some combinations exceed the supported launch budget described below. The ETW patch adds a random 30–120 second sleep at each stage; this is expected behavior, not a hang. Changes apply immediately to the next script download; a file already on the participant VM keeps its prior version.
+
+The participant instructions support the **Windows Run dialog only**. The dashboard reports the generated command length and warns when it exceeds the conservative 259-character Run budget. Do not paste the same value into Command Prompt, Windows PowerShell, or PowerShell 7 and assume equivalent quoting or expansion behavior. Treat a length warning as an unsupported configuration until the exact command is shortened and validated on the exercise's Windows version.
 
 ### 6. Rehearse on the Windows VM
 
 Take a VM snapshot first. Open the participant URL shown in the logs or dashboard and follow the exercise prompt. The selected module determines what happens after the first stage:
 
-- **RustDesk:** a silent host installation. Run the copied command in an **elevated** Windows PowerShell session for the permanent password to be set. Use the reported connection ID and the password from `.env` in your RustDesk client. Verify an actual connection; a successful password command alone does not prove access. A separate Windows sign-in may still be required to unlock the console, especially if the VM is also accessed through RDP.
+- **RustDesk:** a silent host installation. In the supported Run-dialog workflow, use **Ctrl+Shift+Enter** after pasting to request elevation; the permanent password requires it. Use the reported connection ID and the password from `.env` in your RustDesk client. Verify an actual connection; a successful password command alone does not prove access. A separate Windows sign-in may still be required to unlock the console, especially if the VM is also accessed through RDP.
 - **Splashtop:** a visible MSI wizard and organization connection approval.
 - **Beaconator:** a PowerShell beacon checks in with the configured Beaconator server.
 

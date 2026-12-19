@@ -985,6 +985,16 @@ function updatePresetButtons() {
   });
 }
 
+function showLaunchStatus(element, launch, successText) {
+  if (!launch) {
+    element.className = 'evasion-status ok';
+    element.textContent = '\u2713 ' + successText;
+    return;
+  }
+  element.className = launch.within_budget ? 'evasion-status ok' : 'evasion-status err';
+  element.textContent = (launch.within_budget ? '\u2713 ' + successText + ' \u00b7 ' : '\u26a0 ') + launch.message;
+}
+
 async function sendEvasionFlags(flags) {
   evasionStatus.className = 'evasion-status';
   evasionStatus.textContent = 'Applying\u2026';
@@ -996,8 +1006,7 @@ async function sendEvasionFlags(flags) {
     const data = await res.json();
     if (data.ok) {
       syncCheckboxes(data.flags);
-      evasionStatus.className = 'evasion-status ok';
-      evasionStatus.textContent = '\u2713 ' + data.level;
+      showLaunchStatus(evasionStatus, data.launch, data.level);
     } else {
       evasionStatus.className = 'evasion-status err';
       evasionStatus.textContent = data.error;
@@ -1014,6 +1023,7 @@ async function loadEvasion() {
     if (!res.ok) return;
     const data = await res.json();
     syncCheckboxes(data.flags);
+    showLaunchStatus(evasionStatus, data.launch, data.level);
   } catch(_){}
 }
 
@@ -1072,8 +1082,7 @@ async function sendWeaponFlags(flags) {
     const data = await res.json();
     if (data.ok) {
       syncWeaponCheckboxes(data.flags);
-      weaponStatus.className = 'evasion-status ok';
-      weaponStatus.textContent = '\u2713 Applied';
+      showLaunchStatus(weaponStatus, data.launch, 'Applied');
     } else {
       weaponStatus.className = 'evasion-status err';
       weaponStatus.textContent = data.error;
@@ -1090,6 +1099,7 @@ async function loadWeapon() {
     if (!res.ok) return;
     const data = await res.json();
     syncWeaponCheckboxes(data.flags);
+    showLaunchStatus(weaponStatus, data.launch, 'Current configuration');
   } catch(_){}
 }
 

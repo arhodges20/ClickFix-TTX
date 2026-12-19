@@ -107,7 +107,9 @@ The **Settings** tab lets a facilitator change these at runtime. All toggles can
 | Cradle obfuscation | Replaces the `IEX(…Net.WebClient…)` download cradle with format-operator variable indirection and `[scriptblock]::Create()`. |
 | String break | Replaces detectable cmdlet names (`Invoke-WebRequest`, `Start-Process`, etc.) with `-f` format-operator expressions. |
 
-When any evasion flag is active the clipboard command uses PowerShell's `-EncodedCommand` (base64-encoded UTF-16LE) instead of `-c "…"`, so the command works whether pasted into the Run dialog or directly into a PowerShell window.
+The participant workflow supports the **Windows Run dialog only**. The facilitator measures the generated clipboard value against a conservative 259-character Run budget and shows a warning when a selected combination exceeds it. Command Prompt, Windows PowerShell, and PowerShell 7 are separate parsing surfaces and are not compatibility targets for the same clipboard value.
+
+The length check prevents a silent compatibility claim; it does not replace an end-to-end Windows test. Before an exercise, validate the exact configuration through the Run dialog on the same Windows version used by participants and confirm that the `stage1-start` request reaches the facilitator.
 
 ### Weaponization
 

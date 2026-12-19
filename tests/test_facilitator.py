@@ -14,6 +14,18 @@ from facilitator import prepare, server
 
 
 class FacilitatorTests(unittest.TestCase):
+    def test_launch_diagnostics_have_explicit_run_budget(self):
+        short = server._launch_diagnostics('marker --literal "$value"')
+        self.assertEqual(short['target'], 'windows-run')
+        self.assertTrue(short['within_budget'])
+        self.assertFalse(short['validated'])
+        self.assertEqual(short['command_length'], len('marker --literal "$value"'))
+        self.assertIn('windows-powershell', short['unsupported_targets'])
+
+        long = server._launch_diagnostics('x' * (server.RUN_DIALOG_COMMAND_LIMIT + 1))
+        self.assertFalse(long['within_budget'])
+        self.assertIn('may be truncated', long['message'])
+
     def test_dashboard_serves_theme_and_mascot(self):
         httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -473,6 +485,7 @@ class FacilitatorTests(unittest.TestCase):
                     with urlopen(req) as response:
                         data = json.load(response)
                     self.assertTrue(data['ok'])
+                    self.assertIn('launch', data)
                     html = (root / 'index.html').read_text()
                     # Standard evasion uses -c with inline command
                     self.assertIn('-c "', html)
@@ -935,6 +948,9 @@ class FacilitatorTests(unittest.TestCase):
                     m = re.search(r'let PAYLOAD_COMMAND = `([^`]+)`;', html)
                     self.assertIsNotNone(m, "PAYLOAD_COMMAND not found in index.html")
                     payload_cmd = m.group(1)
+                    launch = server._launch_diagnostics(payload_cmd)
+                    self.assertFalse(launch['within_budget'])
+                    self.assertGreater(launch['command_length'], launch['command_limit'])
                     self.assertIn('-c "', payload_cmd)
                     self.assertNotIn('mshta', payload_cmd)
                     self.assertNotIn('-enc ', payload_cmd)
