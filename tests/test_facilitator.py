@@ -1048,8 +1048,8 @@ class FacilitatorTests(unittest.TestCase):
                     server._evasion_flags = saved_ev
                     server._weapon_flags = saved_wp
 
-    def test_weaponization_defender_generates_loader_js(self):
-        """POST /api/weaponization defender=true generates loader.js and a curl+cscript cradle."""
+    def test_weaponization_defender_generates_run_cmd(self):
+        """POST /api/weaponization defender=true generates run.cmd and a curl+cmd cradle."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             index_html = (
@@ -1080,18 +1080,19 @@ class FacilitatorTests(unittest.TestCase):
                     self.assertTrue(data['ok'])
                     self.assertTrue(data['flags']['defender'])
                     self.assertTrue(data['launch']['within_budget'])
-                    # Clipboard becomes curl + cscript
+                    # Clipboard becomes curl + run.cmd
                     html = (root / 'index.html').read_text()
                     self.assertIn('cmd /c curl', html)
-                    self.assertIn('cscript', html)
-                    self.assertIn('loader.js', html)
+                    self.assertIn('run.cmd', html)
+                    self.assertIn('r.cmd', html)
                     self.assertNotIn('powershell -w hidden', html)
-                    # loader.js is generated with XMLHTTP download
-                    loader = (root / 'loader.js').read_text()
-                    self.assertIn('MSXML2.XMLHTTP', loader)
-                    self.assertIn('http://test.example.com/ttx/stage1.ps1', loader)
-                    self.assertIn('iex($env:P)', loader)
-                    # Revert — loader.js removed, powershell cradle restored
+                    self.assertNotIn('cscript', html)
+                    # run.cmd wraps powershell iwr|iex
+                    runcmd = (root / 'run.cmd').read_text()
+                    self.assertIn('powershell', runcmd)
+                    self.assertIn('http://test.example.com/ttx/stage1.ps1', runcmd)
+                    self.assertIn('iex(iwr', runcmd)
+                    # Revert — run.cmd removed, powershell cradle restored
                     body = json.dumps({'flags': {'defender': False}}).encode()
                     req = Request(base + '/api/weaponization', data=body,
                                   headers={'Content-Type': 'application/json'})
@@ -1099,7 +1100,7 @@ class FacilitatorTests(unittest.TestCase):
                         json.load(response)
                     html = (root / 'index.html').read_text()
                     self.assertIn('powershell -w hidden', html)
-                    self.assertFalse((root / 'loader.js').exists())
+                    self.assertFalse((root / 'run.cmd').exists())
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
@@ -1156,7 +1157,7 @@ class FacilitatorTests(unittest.TestCase):
                     server._weapon_flags = saved_wp
 
     def test_weaponization_defender_with_stage0(self):
-        """Defender mode with ETW evasion points loader.js at stage0.ps1."""
+        """Defender mode with ETW evasion points run.cmd at stage0.ps1."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             index_html = (
@@ -1190,10 +1191,10 @@ class FacilitatorTests(unittest.TestCase):
                         with urlopen(req) as response:
                             data = json.load(response)
                         self.assertTrue(data['ok'])
-                    # loader.js should download stage0 (ETW is on)
-                    loader = (root / 'loader.js').read_text()
-                    self.assertIn('stage0.ps1', loader)
-                    self.assertNotIn('stage1.ps1', loader)
+                    # run.cmd should download stage0 (ETW is on)
+                    runcmd = (root / 'run.cmd').read_text()
+                    self.assertIn('stage0.ps1', runcmd)
+                    self.assertNotIn('stage1.ps1', runcmd)
                     # stage0 carries ETW patch
                     stage0 = (root / 'stage0.ps1').read_text()
                     self.assertIn('PSEtwLogProvider', stage0)
