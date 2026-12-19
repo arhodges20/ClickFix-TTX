@@ -7,6 +7,7 @@
 This lab runs a fake CAPTCHA exercise with a facilitator dashboard. A participant follows the page's prompt on a Windows test VM. The lab records each reported stage and runs the tool module selected by the facilitator. The included modules are RustDesk, Splashtop Streamer, and a Beaconator C2 beacon.
 
 Facilitators can use the [facilitator overview](FACILITATOR_OVERVIEW.md) as a quick reference for the scenario, event meanings, and dashboard limits.
+For the proposed 0.3.0 merge, see the [release review](RELEASE_REVIEW_0.3.0.md) for the branch changes and validation still needed on Windows.
 
 Use only systems and participants authorized for the exercise. Plan to restore the Windows VM after each rehearsal.
 
@@ -76,11 +77,11 @@ The **Settings** tab exposes three groups of toggles that change the served scri
 | --- | --- | --- |
 | **Difficulty** | Normal / Hard / Extra-hard | Hard strips comments; extra-hard compresses the script body into a gzip+base64+IEX one-liner. |
 | **Evasion** | AMSI bypass, ETW patch, Cradle obfuscation, String break | Individual flags that add bypass stubs, obfuscate the download cradle, or replace detectable cmdlet names with format-operator expressions. |
-| **Weaponization** | Ntdll unhook, DLL mitigation, LOLBin cradle | Unhooking restores ntdll from disk, mitigation sets a DLL signing policy on child processes, and LOLBin switches the first-stage clipboard command from `powershell` to `mshta`. |
+| **Weaponization** | Ntdll unhook, DLL mitigation, LOLBin cradle | Unhooking copies the on-disk ntdll `.text` section into the running process, mitigation attempts to apply a child-process binary signing policy, and LOLBin switches the first-stage clipboard command from `powershell` to `mshta`. |
 
 Toggles can be combined, but some combinations exceed the supported launch budget described below. The ETW patch adds a random 30–120 second sleep at each stage; this is expected behavior, not a hang. Changes apply immediately to the next script download; a file already on the participant VM keeps its prior version.
 
-The participant instructions support the **Windows Run dialog only**. The dashboard reports the generated command length and warns when it exceeds the conservative 259-character Run budget. Do not paste the same value into Command Prompt, Windows PowerShell, or PowerShell 7 and assume equivalent quoting or expansion behavior. Treat a length warning as an unsupported configuration until the exact command is shortened and validated on the exercise's Windows version.
+The participant instructions target the **Windows Run dialog**. The dashboard reports the generated clipboard command length and warns when it exceeds the conservative 259-character Run budget. This is a length check, not a launch or success check. With the LOLBin option, it measures the short `mshta` clipboard value, not the PowerShell command inside the downloaded HTA. Command Prompt, Windows PowerShell, and PowerShell 7 have different parsing behavior and are not validated paste targets. Treat a length warning as an unsupported Run configuration; validate any within-budget configuration on the exercise's Windows version.
 
 ### 6. Rehearse on the Windows VM
 
@@ -90,7 +91,7 @@ Take a VM snapshot first. Open the participant URL shown in the logs or dashboar
 - **Splashtop:** a visible MSI wizard and organization connection approval.
 - **Beaconator:** a PowerShell beacon checks in with the configured Beaconator server.
 
-Watch **Machine progress** and **Event timeline** in the dashboard. `stage1-start` is the first server-side signal that the Windows command ran. A clipboard copy in the browser does not prove execution. The dashboard reports observed steps, not guaranteed remote access.
+Watch **Machine progress** and **Event timeline** in the dashboard. `stage1-start` means the first script reached its beacon call and the request arrived at the server. A clipboard copy in the browser does not prove execution. Selected pre-execution headers can run before that beacon; an absent event does not identify which earlier step failed. The dashboard reports observed steps, not guaranteed remote access.
 
 For RustDesk, look for `rustdesk-installed` and `rustdesk-id-<ID>`. `rustdesk-password-set` means RustDesk printed confirmation; `rustdesk-password-unverified` means it returned without confirmation; `rustdesk-password-failed` means the command failed. Check the connection with your client in all cases. The ID is also available in `docker logs ttx-lab`; keep IDs and passwords away from participants.
 
@@ -122,7 +123,7 @@ The container generates the served scripts from the selected module and settings
 
 ## Event and module reference
 
-The common event sequence is `stage1-start` → `dropped` → `first-exec` → `persist` → `done` → `rmm-start-<tool>`. Later events come from the selected installer. Examples include `rustdesk-installed`, `splashtop-wizard-launch`, and `simplebeacon-running`. `rmm-download-failed`, `rmm-installer-fetch-failed`, and `<tool>-notready` signal setup or execution problems. Events are recorded from requests to `/beacon`; that endpoint intentionally returns 404.
+The first-stage event sequence is `stage1-start` → `dropped` → `first-exec` → `persist` → `done`. The loader may emit `rmm-start-<tool>` before or after the last first-stage events because it runs in another process. Later events come from the selected installer. Examples include `rustdesk-installed`, `splashtop-wizard-launch`, and `simplebeacon-running`. `rmm-download-failed`, `rmm-installer-fetch-failed`, and `<tool>-notready` signal setup or execution problems. Events are recorded from requests to `/beacon`; that endpoint intentionally returns 404.
 
 Each folder under `ttx/rmm/` has a `manifest` and `install.ps1`, plus any required payload file. `setup.sh` and preflight discover modules from these folders. See [EXTENDING.md](EXTENDING.md) for the module format, customization, and testing guidance. See [cleanup-scripts/README.md](cleanup-scripts/README.md) for reset details.
 

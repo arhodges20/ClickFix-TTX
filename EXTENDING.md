@@ -38,7 +38,7 @@ The built-in module folders under `ttx/rmm/` show the current format. Keep a new
 3. **Deployment inputs:** if the module needs configuration beyond its payload file, add the setting to `.env.example` and Compose, map it in `facilitator/prepare.py`, decide whether it belongs in the dashboard's editable configuration, and add a relevant preflight check. Manifest discovery alone does none of this.
 4. **Observability:** define clear module event names and update dashboard interpretation only where the new events need a new status rule. Add the meanings and limits of those events to the [facilitator overview](FACILITATOR_OVERVIEW.md). An event should describe an observation, not claim verified access.
 5. **Reset:** add a clearly marked cleanup section to `cleanup-scripts/Remove-ClickFixTTX.ps1`. Include the new module's processes, services, paths, and Add/Remove Programs names in `Get-TTXArtifacts` so `-VerifyOnly` can detect what remains. Keep the cleanup guide current.
-6. **Validation:** check the manifest, payload presence, served-copy preparation, dashboard status, and reset behavior in an isolated lab. Run `python -m pytest tests/` and add focused tests for any new preparation, API, or status behavior.
+6. **Validation:** check the manifest, payload presence, served-copy preparation, dashboard status, and reset behavior in an isolated lab. Run `python -m unittest discover -s tests` (the tests use the standard library) and add focused tests for any new preparation, API, or status behavior. Validate the exact participant launch configuration separately on Windows; the repository tests do not exercise the Run dialog.
 
 ### Manifest fields
 
@@ -59,6 +59,8 @@ The dashboard's **Dashboard** tab shows status, available hosts, machine progres
 For new event types, review both the server parser in `facilitator/server.py` and the client-side progress rules in `facilitator/index.html`. The server reads `/beacon` requests from the web log; the dashboard groups them by reported machine name. The displayed Ready/Installed labels are computed from event names and may need adjustment for a new module. Exported CSV contains the event timeline, not a separate confirmation from the RMM product.
 
 The dashboard has no login or HTTPS and can return deployment values through its API. Keep port 3000 within the intended lab network when adding controls or data to this surface.
+
+The dashboard's Run budget reports only clipboard command length. Keep the [release review](RELEASE_REVIEW_0.3.0.md) current when a branch changes launch behavior, test coverage, or cleanup expectations.
 
 ## Review before sharing a change
 
