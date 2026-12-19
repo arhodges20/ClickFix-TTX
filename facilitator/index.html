@@ -806,6 +806,13 @@ tr:hover .id-cell .copy-id { opacity: 1 }
               <div class="setting-desc">Serves stage1 as an HTA; the clipboard command becomes mshta, moving initial execution off powershell.exe</div>
             </div>
           </label>
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="wpDefender">
+            <div>
+              <div class="setting-label">Defender evasion</div>
+              <div class="setting-desc">Uses a JScript loader (curl + cscript) to bypass Defender's ClickFix command-line detection. Auto-disables AMSI bypass and LOLBin (incompatible)</div>
+            </div>
+          </label>
         </div>
         <div class="evasion-status" id="weaponStatus"></div>
       </div>
@@ -1049,12 +1056,13 @@ const wpCheckboxes = {
   unhook: byId('wpUnhook'),
   mitigation: byId('wpMitigation'),
   lolbin: byId('wpLolbin'),
+  defender: byId('wpDefender'),
 };
 const weaponStatus = byId('weaponStatus');
-let currentWeaponFlags = {unhook:false, mitigation:false, lolbin:false};
+let currentWeaponFlags = {unhook:false, mitigation:false, lolbin:false, defender:false};
 
 const WEAPON_PRESETS = {
-  off: {unhook:false, mitigation:false, lolbin:false},
+  off: {unhook:false, mitigation:false, lolbin:false, defender:false},
 };
 
 function syncWeaponCheckboxes(flags) {
@@ -1083,6 +1091,7 @@ async function sendWeaponFlags(flags) {
     if (data.ok) {
       syncWeaponCheckboxes(data.flags);
       showLaunchStatus(weaponStatus, data.launch, 'Applied');
+      loadEvasion();
     } else {
       weaponStatus.className = 'evasion-status err';
       weaponStatus.textContent = data.error;
