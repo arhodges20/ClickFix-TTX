@@ -85,7 +85,7 @@ $HasStBusiness = [bool](Get-ItemProperty $ArpKeys | Where-Object { $_.DisplayNam
 # ---- verification (also used by -VerifyOnly) --------------------------------
 # Read-only. Returns one line per surviving artifact. Splashtop Business is ignored.
 function Get-TTXArtifacts {
-  $pat  = 'stage1\.ps1|trycloudflare|WindowsVerification|SimpleBeacon|rmm-\w+\.ps1'
+  $pat  = 'stage[01]\.ps1|trycloudflare|WindowsVerification|SimpleBeacon|rmm-\w+\.ps1'
   $hits = @()
   $hits += Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match "$pat|rustdesk" } |
            ForEach-Object { "PROCESS  $($_.Name) $($_.CommandLine)" }
@@ -157,7 +157,7 @@ if ($VerifyOnly) {
 
 # ---- 1. kill running chain processes FIRST (stops re-drops / re-arming) ----
 Hdr 'running TTX processes'
-$chainPattern = 'WindowsVerification\.ps1|\\rmm-[a-z0-9]+\.ps1|SimpleBeacon\.ps1|stage1\.ps1|trycloudflare\.com'
+$chainPattern = 'WindowsVerification\.ps1|\\rmm-[a-z0-9]+\.ps1|SimpleBeacon\.ps1|stage[01]\.ps1|trycloudflare\.com'
 $procs = @(Get-CimInstance Win32_Process |
          Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match $chainPattern })
 $procs += @(Get-CimInstance Win32_Process -Filter "Name='msiexec.exe'" |
@@ -282,7 +282,7 @@ Get-ChildItem "$Pub\rmm-*.ps1" -Force | ForEach-Object { Remove-PathVerified $_.
 
 # ---- 7. ClickFix user-side evidence (all loaded user hives) -----------------
 Hdr 'Win+R RunMRU, PSReadLine history, clipboard, prefetch'
-$mruPattern = 'stage1\.ps1|rmm-\w+\.ps1|trycloudflare|iwr .*\| ?iex|mshta .*stage1\.hta|WindowsVerification|SimpleBeacon|rustdesk|splashtop'
+$mruPattern = 'stage[01]\.ps1|rmm-\w+\.ps1|trycloudflare|iwr .*\| ?iex|mshta .*stage1\.hta|WindowsVerification|SimpleBeacon|rustdesk|splashtop'
 New-PSDrive -Name HKU -PSProvider Registry -Root HKEY_USERS | Out-Null
 foreach ($sid in (Get-ChildItem HKU:\ | Where-Object { $_.PSChildName -match '^S-1-5-21-[\d-]+$' })) {
   $mru = "HKU:\$($sid.PSChildName)\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU"
