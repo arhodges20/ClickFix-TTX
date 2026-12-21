@@ -1113,8 +1113,8 @@ class FacilitatorTests(unittest.TestCase):
                     server._evasion_flags = saved_ev
                     server._weapon_flags = saved_wp
 
-    def test_weaponization_defender_disables_amsi_and_lolbin(self):
-        """Defender mode auto-disables AMSI bypass and LOLBin cradle."""
+    def test_weaponization_defender_disables_amsi_etw_and_lolbin(self):
+        """Defender mode auto-disables AMSI bypass, ETW patch, and LOLBin."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             index_html = (
@@ -1131,7 +1131,7 @@ class FacilitatorTests(unittest.TestCase):
             saved_wp = dict(server._weapon_flags)
             with patch.object(server, 'ROOT', root), \
                  patch.object(server, '_difficulty', 'normal'):
-                server._evasion_flags = {'amsi': True, 'etw': False, 'cradle': False, 'strings': False}
+                server._evasion_flags = {'amsi': True, 'etw': True, 'cradle': False, 'strings': False}
                 server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': True, 'defender': False}
                 httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -1147,9 +1147,11 @@ class FacilitatorTests(unittest.TestCase):
                     self.assertTrue(data['ok'])
                     self.assertTrue(data['flags']['defender'])
                     self.assertFalse(data['flags']['lolbin'])
-                    # AMSI should be force-disabled — AMSI scans -EncodedCommand
-                    # content before execution so the bypass triggers PsAttack.B
+                    # AMSI and ETW should be force-disabled — AMSI scans
+                    # -EncodedCommand content before execution so reflection
+                    # patches trigger PsAttack.B
                     self.assertFalse(server._evasion_flags['amsi'])
+                    self.assertFalse(server._evasion_flags['etw'])
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
@@ -1157,7 +1159,7 @@ class FacilitatorTests(unittest.TestCase):
                     server._weapon_flags = saved_wp
 
     def test_weaponization_defender_with_etw(self):
-        """Defender mode with ETW evasion inlines stage0 into encoded command."""
+        """Defender mode force-disables ETW (PsAttack.B catches reflection patches)."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             index_html = (
@@ -1191,22 +1193,18 @@ class FacilitatorTests(unittest.TestCase):
                         with urlopen(req) as response:
                             data = json.load(response)
                         self.assertTrue(data['ok'])
+                    # ETW should be force-disabled
+                    self.assertFalse(server._evasion_flags['etw'])
                     html = (root / 'index.html').read_text()
                     self.assertIn("ATTACK_MODE = 'termfix'", html)
                     self.assertIn('powershell -w 1 -e ', html)
-                    self.assertNotIn('conhost', html)
-                    self.assertNotIn('iwr', html)
-                    self.assertNotIn('iex', html)
-                    # Decode base64 — stage0 is inlined, not a separate file
+                    # Encoded command should NOT contain ETW patch
                     import re as _re
                     enc_match = _re.search(r'-e\s+([A-Za-z0-9+/=]+)', html)
                     self.assertIsNotNone(enc_match)
                     decoded = base64.b64decode(enc_match.group(1)).decode('utf-16-le')
-                    self.assertIn('PSEtwLogProvider', decoded)
-                    self.assertIn('http://test.example.com/ttx/stage1.ps1', decoded)
-                    self.assertNotIn('stage0.ps1', decoded)
-                    self.assertFalse((root / 'stage0.ps1').exists())
-                    self.assertFalse((root / 'stage1.hta').exists())
+                    self.assertNotIn('PSEtwLogProvider', decoded)
+                    self.assertIn('stage1.ps1', decoded)
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
