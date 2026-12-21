@@ -778,9 +778,8 @@ def _remove_stage1_hta():
 
 def _apply_all_transforms():
     """Apply current evasion + weaponization + difficulty to all served .ps1 files and the clipboard cradle."""
-    # Defender mode is incompatible with AMSI bypass and LOLBin cradle
+    # Defender mode (TermFix) is incompatible with LOLBin cradle (mshta)
     if _weapon_flags['defender']:
-        _evasion_flags['amsi'] = False
         _weapon_flags['lolbin'] = False
     transforms_active = (
         any(_evasion_flags.values())

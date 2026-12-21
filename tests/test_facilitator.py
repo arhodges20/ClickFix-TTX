@@ -1113,8 +1113,8 @@ class FacilitatorTests(unittest.TestCase):
                     server._evasion_flags = saved_ev
                     server._weapon_flags = saved_wp
 
-    def test_weaponization_defender_disables_amsi_and_lolbin(self):
-        """Defender mode auto-disables AMSI bypass and LOLBin cradle."""
+    def test_weaponization_defender_disables_lolbin_keeps_amsi(self):
+        """Defender mode auto-disables LOLBin but allows AMSI bypass."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             index_html = (
@@ -1147,16 +1147,13 @@ class FacilitatorTests(unittest.TestCase):
                     self.assertTrue(data['ok'])
                     self.assertTrue(data['flags']['defender'])
                     self.assertFalse(data['flags']['lolbin'])
-                    # AMSI should be force-disabled
-                    self.assertFalse(server._evasion_flags['amsi'])
-                    # Trying to re-enable amsi while defender is on
-                    body = json.dumps({'flags': {'amsi': True}}).encode()
-                    req = Request(base + '/api/evasion', data=body,
-                                  headers={'Content-Type': 'application/json'})
-                    with urlopen(req) as response:
-                        ev_data = json.load(response)
-                    self.assertTrue(ev_data['ok'])
-                    self.assertFalse(ev_data['flags']['amsi'])
+                    # AMSI should remain enabled — TermFix runs in a real
+                    # PowerShell session so AMSI bypass via stage0 is useful
+                    self.assertTrue(server._evasion_flags['amsi'])
+                    # stage0 should be generated with AMSI bypass (obfuscated)
+                    stage0 = (root / 'stage0.ps1').read_text()
+                    self.assertIn('msi', stage0)
+                    self.assertIn('ailed', stage0)
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
