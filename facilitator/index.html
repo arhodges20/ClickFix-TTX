@@ -438,14 +438,34 @@ tr:hover .id-cell .copy-id { opacity: 1 }
   border: 1px solid var(--border);
   border-radius: var(--radius);
   cursor: pointer;
-  transition: border-color .15s;
+  transition: border-color .15s, opacity .15s;
 }
 .evasion-toggle-row:hover { border-color: var(--border-hi) }
+.evasion-toggle-row.locked {
+  opacity: .45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
 .evasion-toggle-row input[type=checkbox] {
   margin-top: 2px; flex-shrink: 0;
   accent-color: var(--accent);
   width: 16px; height: 16px;
 }
+.lock-badge {
+  display: none;
+  font: 500 10px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--amber);
+  background: var(--amber-soft);
+  border: 1px solid rgba(245,158,11,.2);
+  padding: 1px 6px;
+  border-radius: 3px;
+  margin-left: 8px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.evasion-toggle-row.locked .lock-badge { display: inline-block }
 .evasion-status {
   margin-top: 10px;
   font: 400 12px var(--mono);
@@ -734,17 +754,17 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       </div>
       <div class="section-body">
         <div class="evasion-grid">
-          <label class="evasion-toggle-row">
+          <label class="evasion-toggle-row" data-lockable="amsi">
             <input type="checkbox" id="evAmsi">
             <div>
-              <div class="setting-label">AMSI bypass</div>
+              <div class="setting-label">AMSI bypass <span class="lock-badge">Locked — Defender</span></div>
               <div class="setting-desc">Patches AmsiScanBuffer before execution to prevent runtime scanning</div>
             </div>
           </label>
-          <label class="evasion-toggle-row">
+          <label class="evasion-toggle-row" data-lockable="etw">
             <input type="checkbox" id="evEtw">
             <div>
-              <div class="setting-label">ETW patch</div>
+              <div class="setting-label">ETW patch <span class="lock-badge">Locked — Defender</span></div>
               <div class="setting-desc">Disables Event Tracing for Windows to evade log-based detections. Adds random jitter delay</div>
             </div>
           </label>
@@ -799,10 +819,10 @@ tr:hover .id-cell .copy-id { opacity: 1 }
               <div class="setting-desc">Launches PowerShell stages with PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY blocking non-Microsoft DLLs, preventing EDR sensor injection</div>
             </div>
           </label>
-          <label class="evasion-toggle-row">
+          <label class="evasion-toggle-row" data-lockable="lolbin">
             <input type="checkbox" id="wpLolbin">
             <div>
-              <div class="setting-label">LOLBin cradle (mshta)</div>
+              <div class="setting-label">LOLBin cradle (mshta) <span class="lock-badge">Locked — Defender</span></div>
               <div class="setting-desc">Serves stage1 as an HTA; the clipboard command becomes mshta, moving initial execution off powershell.exe</div>
             </div>
           </label>
@@ -810,7 +830,7 @@ tr:hover .id-cell .copy-id { opacity: 1 }
             <input type="checkbox" id="wpDefender">
             <div>
               <div class="setting-label">Defender evasion</div>
-              <div class="setting-desc">Uses a JScript loader (curl + cscript) to bypass Defender's ClickFix command-line detection. Auto-disables AMSI bypass and LOLBin (incompatible)</div>
+              <div class="setting-desc">Uses TermFix (Win+X → Terminal) to bypass Defender's ClickFix.ABA detection. Locks AMSI bypass, ETW patch, and LOLBin (reflection patches trigger PsAttack.B)</div>
             </div>
           </label>
         </div>
@@ -1031,6 +1051,7 @@ async function loadEvasion() {
     const data = await res.json();
     syncCheckboxes(data.flags);
     showLaunchStatus(evasionStatus, data.launch, data.level);
+    updateDefenderLocks();
   } catch(_){}
 }
 
@@ -1069,6 +1090,18 @@ function syncWeaponCheckboxes(flags) {
   for (const [k, cb] of Object.entries(wpCheckboxes)) cb.checked = flags[k];
   currentWeaponFlags = {...flags};
   updateWeaponPresetButtons();
+  updateDefenderLocks();
+}
+
+function updateDefenderLocks() {
+  const locked = currentWeaponFlags.defender;
+  document.querySelectorAll('[data-lockable]').forEach(row => {
+    const key = row.dataset.lockable;
+    const isLocked = locked && (key === 'amsi' || key === 'etw' || key === 'lolbin');
+    row.classList.toggle('locked', isLocked);
+    const cb = row.querySelector('input[type=checkbox]');
+    if (cb) cb.disabled = isLocked;
+  });
 }
 
 function updateWeaponPresetButtons() {
