@@ -19,7 +19,7 @@ Lab server
                    -> Event Timeline, Machine Progress, Available Hosts, CSV
 ```
 
-When no evasion toggles (AMSI, ETW, cradle) are active, the clipboard command downloads stage1.ps1 directly. When any of them are on, the clipboard downloads stage0.ps1 instead, which runs the bypasses first and then downloads stage1.ps1. Both stage0 and stage1 execute in-memory via `iwr | iex` and are never written to disk on the victim.
+When no evasion toggles (AMSI, ETW, cradle) are active, the clipboard command downloads stage1.ps1 directly. When any of them are on, the clipboard downloads stage0.ps1 instead, which runs the bypasses first and then downloads stage1.ps1. Both stage0 and stage1 execute in-memory via `iwr | iex` and are never written to disk on the victim. When **Defender evasion** is on, stage0's content (if needed) is inlined directly into the base64-encoded command rather than downloaded as a separate file — this avoids AMSI scanning the bypass code during a two-stage download.
 
 The first-stage script starts the loader in a separate process, so its later events can interleave with loader events. A repeat run can also produce another set of events for the same machine. The dashboard groups by reported machine name, not by a unique run ID.
 
@@ -39,8 +39,8 @@ Two files are **generated at runtime** by the facilitator and are not checked in
 
 | Generated file | When it exists | What creates it |
 | --- | --- | --- |
-| `stage0.ps1` | When AMSI, ETW, or cradle evasion is toggled on | `_generate_stage0()` in server.py; removed when all three are off |
-| `stage1.hta` | When the LOLBin weaponization toggle is on | `_write_stage1_hta()` in server.py; removed when LOLBin is off |
+| `stage0.ps1` | When AMSI, ETW, or cradle evasion is toggled on (and Defender evasion is off) | `_generate_stage0()` in server.py; removed when all three are off or when Defender evasion inlines it into the encoded command |
+| `stage1.hta` | When the LOLBin weaponization toggle is on (and Defender evasion is off) | `_write_stage1_hta()` in server.py; removed when LOLBin is off or when Defender auto-locks it |
 
 ## Participant chain: exact files and events
 
@@ -113,7 +113,7 @@ The [cleanup script](cleanup-scripts/Remove-ClickFixTTX.ps1) covers all on-disk 
 
 ## Difficulty, evasion, and weaponization settings
 
-The **Settings** tab lets a facilitator change these at runtime. Toggles can be combined freely; all combinations produce a clipboard command within the Windows Run dialog's 259-character limit. Changes take effect on the next script download; previously downloaded files retain their earlier content.
+The **Settings** tab lets a facilitator change these at runtime. Toggles can be combined, but Defender evasion automatically locks AMSI bypass, ETW patch, and LOLBin (see below). All standard combinations produce a clipboard command within the Windows Run dialog's 259-character limit; Defender evasion switches to TermFix (Windows Terminal) which has no character limit. Changes take effect on the next script download; previously downloaded files retain their earlier content.
 
 ### Difficulty
 
@@ -121,7 +121,7 @@ The **Settings** tab lets a facilitator change these at runtime. Toggles can be 
 | --- | --- |
 | Normal | No difficulty transform is applied; selected evasion and weaponization transforms can still modify served scripts. |
 | Hard | Comments are stripped from served scripts. |
-| Extra-hard | The script body is compressed into a gzip + base64 + `Invoke-Expression` one-liner. Headers (evasion/weaponization stubs) stay outside the blob. |
+| Extra-hard | Headers (evasion/weaponization stubs) and the script body are compressed together into a single gzip + base64 + `Invoke-Expression` one-liner. |
 
 ### Evasion
 
@@ -134,9 +134,11 @@ Evasion techniques run in a separate **stage0.ps1** loader that is generated dyn
 | Cradle obfuscation | stage0.ps1 | Replaces stage0's download of stage1.ps1 with format-operator variable indirection and `[scriptblock]::Create()` to avoid `IEX(…Net.WebClient…)` regex patterns. |
 | String break | stage1.ps1 body | Replaces detectable cmdlet names (`Invoke-WebRequest`, `Start-Process`, etc.) with `-f` format-operator expressions in the served stage1 and install scripts. |
 
-The participant workflow targets the **Windows Run dialog**. The facilitator measures the generated clipboard value against a 259-character Run dialog budget. All evasion and weaponization combinations fit within this limit because evasion code lives in stage0, not the clipboard. The dashboard shows `within_budget: true/false` in the launch diagnostics.
+The default participant workflow targets the **Windows Run dialog**. The facilitator measures the generated clipboard value against a 259-character Run dialog budget. All standard evasion and weaponization combinations fit within this limit because evasion code lives in stage0, not the clipboard. The dashboard shows `within_budget: true/false` in the launch diagnostics. When Defender evasion is on, the participant page switches to a TermFix workflow (Win+X → Terminal) which has no character limit; the Run budget does not apply.
 
-Before an exercise, validate the exact configuration through the Run dialog on the same Windows version used by participants and confirm that the `stage1-start` request reaches the facilitator.
+AMSI bypass and ETW patch are **automatically disabled** when Defender evasion is on. AMSI scans `-EncodedCommand` content before any of it executes, so the reflection-based patches trigger PsAttack.B before they can take effect. The dashboard locks these toggles with a visual badge.
+
+Before an exercise, validate the exact configuration on the same Windows version used by participants and confirm that the `stage1-start` request reaches the facilitator. For Defender evasion, validate the TermFix workflow (Win+X → Terminal) instead of the Run dialog.
 
 ### Weaponization
 
@@ -145,8 +147,9 @@ Before an exercise, validate the exact configuration through the Run dialog on t
 | Ntdll unhook | Prepends a routine that attempts to copy the on-disk `ntdll.dll` `.text` section over the loaded section, restoring any API hooks an EDR placed in user-mode. It catches failures without reporting them. |
 | DLL mitigation | Rewrites selected child PowerShell launches to use `CreateProcess` with `PROCESS_CREATION_MITIGATION_POLICY_BLOCK_NON_MICROSOFT_BINARIES_ALWAYS_ON`, preventing EDR user-mode DLLs from loading into the child process. Falls back to a plain hidden process if the API call throws; the dashboard does not verify the policy. |
 | LOLBin cradle | Switches the clipboard command from `powershell …` to `mshta <url>/stage1.hta`. The HTA uses VBScript to launch PowerShell with `-EncodedCommand`, which downloads stage0.ps1 or stage1.ps1 (depending on evasion state). This moves initial execution off `powershell.exe` as the user-visible process. |
+| Defender evasion | Switches from ClickFix (Win+R → Run dialog) to **TermFix** (Win+X → Terminal). The participant page instructs the user to open Windows Terminal instead of the Run dialog. The clipboard command uses `powershell -w 1 -e <base64>`. This bypasses Defender's ClickFix.ABA behavioral detection, which monitors `explorer.exe` child processes for download-and-execute patterns; TermFix's process tree (`explorer → wt.exe → powershell`) breaks that parent-process check. When stage0 is needed (AMSI/ETW/cradle active), its content is inlined directly into the encoded command rather than downloaded separately. **Automatically locks** AMSI bypass, ETW patch, and LOLBin — AMSI scans `-EncodedCommand` content before execution, so reflection-based patches (`amsiInitFailed`, `PSEtwLogProvider`) trigger PsAttack.B before they can take effect. The dashboard shows locked toggles with a "Locked — Defender" badge. Compatible toggles (cradle obfuscation, string break, ntdll unhook, DLL mitigation) continue to work normally. |
 
-All three groups reset to Normal / Off when the container restarts; dashboard changes do not persist to `.env`.
+All four groups reset to Normal / Off when the container restarts; dashboard changes do not persist to `.env`.
 
 ## How an event reaches the facilitator
 

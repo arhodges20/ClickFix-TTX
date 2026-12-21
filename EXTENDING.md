@@ -60,7 +60,7 @@ For new event types, review both the server parser in `facilitator/server.py` an
 
 The dashboard has no login or HTTPS and can return deployment values through its API. Keep port 3000 within the intended lab network when adding controls or data to this surface.
 
-The dashboard's Run budget reports only clipboard command length. Keep the [release review](RELEASE_REVIEW_0.3.0.md) current when a branch changes launch behavior, test coverage, or cleanup expectations.
+The dashboard's Run budget reports only clipboard command length. When Defender evasion is on, the participant page switches to a TermFix workflow and the Run budget does not apply. Keep documentation current when a branch changes launch behavior, test coverage, or cleanup expectations.
 
 ## Review before sharing a change
 
