@@ -1048,8 +1048,8 @@ class FacilitatorTests(unittest.TestCase):
                     server._evasion_flags = saved_ev
                     server._weapon_flags = saved_wp
 
-    def test_weaponization_defender_uses_conhost_encoded_command(self):
-        """POST /api/weaponization defender=true uses conhost --headless with -EncodedCommand."""
+    def test_weaponization_defender_uses_termfix_encoded_command(self):
+        """POST /api/weaponization defender=true uses TermFix with -EncodedCommand."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             index_html = (
@@ -1082,8 +1082,9 @@ class FacilitatorTests(unittest.TestCase):
                     self.assertTrue(data['flags']['defender'])
                     self.assertTrue(data['launch']['within_budget'])
                     html = (root / 'index.html').read_text()
-                    self.assertIn("ATTACK_MODE = 'clickfix'", html)
-                    self.assertIn('conhost --headless powershell -w 1 -e ', html)
+                    self.assertIn("ATTACK_MODE = 'termfix'", html)
+                    self.assertIn('powershell -w 1 -e ', html)
+                    self.assertNotIn('conhost', html)
                     self.assertNotIn('iwr', html)
                     self.assertNotIn('iex', html)
                     self.assertNotIn('stage1.ps1', html)
@@ -1163,7 +1164,7 @@ class FacilitatorTests(unittest.TestCase):
                     server._weapon_flags = saved_wp
 
     def test_weaponization_defender_with_stage0(self):
-        """Defender mode with ETW evasion uses conhost with stage0."""
+        """Defender mode with ETW evasion uses TermFix with stage0."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             index_html = (
@@ -1198,8 +1199,9 @@ class FacilitatorTests(unittest.TestCase):
                             data = json.load(response)
                         self.assertTrue(data['ok'])
                     html = (root / 'index.html').read_text()
-                    self.assertIn("ATTACK_MODE = 'clickfix'", html)
-                    self.assertIn('conhost --headless powershell -w 1 -e ', html)
+                    self.assertIn("ATTACK_MODE = 'termfix'", html)
+                    self.assertIn('powershell -w 1 -e ', html)
+                    self.assertNotIn('conhost', html)
                     self.assertNotIn('iwr', html)
                     self.assertNotIn('iex', html)
                     # Decode base64 — should reference stage0, not stage1

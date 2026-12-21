@@ -516,9 +516,11 @@ document.addEventListener('pointerdown', e => {
 window.addEventListener('blur', () => {
   if (state === 'verifying' && Date.now() - lastBlurLog > 5000){
     lastBlurLog = Date.now();
-    log('warn', ATTACK_MODE === 'filefix'
-      ? 'Window lost focus — File Explorer was likely just opened'
-      : 'Window lost focus — the Run dialog was likely just opened');
+    const blurMsgs = {
+      filefix: 'Window lost focus — File Explorer was likely just opened',
+      termfix: 'Window lost focus — Power menu was likely just opened',
+    };
+    log('warn', blurMsgs[ATTACK_MODE] || 'Window lost focus — the Run dialog was likely just opened');
   }
 });
 
@@ -532,6 +534,9 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Meta')                       markStepDone(0, 'Win key pressed on page');
     if (ATTACK_MODE === 'filefix'){
       if (e.ctrlKey && k === 'l')               markStepDone(1, 'Ctrl+L pressed on page');
+      if (e.ctrlKey && k === 'v')               markStepDone(2, 'Ctrl+V pressed on page');
+    } else if (ATTACK_MODE === 'termfix'){
+      if (k === 'i')                            markStepDone(1, 'I pressed on page');
       if (e.ctrlKey && k === 'v')               markStepDone(2, 'Ctrl+V pressed on page');
     } else {
       if (e.ctrlKey && k === 'v')               markStepDone(1, 'Ctrl+V pressed on page');
@@ -562,6 +567,12 @@ const STEP_CONFIGS = {
   filefix: [
     { keys: [`${winKeySvg} Win`, 'E'], desc: 'Open File Explorer' },
     { keys: ['Ctrl', 'L'], desc: 'Click the address bar' },
+    { keys: ['Ctrl', 'V'], desc: 'Paste the verification code' },
+    { keys: ['Enter'], desc: 'Run the check', wide: true },
+  ],
+  termfix: [
+    { keys: [`${winKeySvg} Win`, 'X'], desc: 'Open the Power menu' },
+    { keys: ['I'], desc: 'Open Terminal' },
     { keys: ['Ctrl', 'V'], desc: 'Paste the verification code' },
     { keys: ['Enter'], desc: 'Run the check', wide: true },
   ],
