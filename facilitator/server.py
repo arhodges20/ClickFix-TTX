@@ -806,12 +806,13 @@ def _apply_all_transforms():
         source = orig.read_text()
         source = _weapon_body_transforms(source)
         source = _evasion_body_transforms(source)
+        header = _weapon_header() + _evasion_header()
+        source = _insert_header(source, header)
         if _difficulty == 'hard':
             source = _strip_ps1_comments(source)
         elif _difficulty == 'extra-hard':
             source = _obfuscate_ps1(source)
-        header = _weapon_header() + _evasion_header()
-        ps1.write_text(_insert_header(source, header))
+        ps1.write_text(source)
     _apply_cradle_evasion()
 
 
