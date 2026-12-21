@@ -506,7 +506,7 @@ class FacilitatorTests(unittest.TestCase):
                     self.assertIn('stage0.ps1', html)
                     stage0 = (root / 'stage0.ps1').read_text()
                     self.assertIn('PSEtwLogProvider', stage0)
-                    self.assertIn('scriptblock', stage0)
+                    self.assertIn('Invoke-Exp', stage0)
                     # Revert to off — stage0 removed, direct stage1 cradle
                     body = json.dumps({'level': 'off'}).encode()
                     req = Request(base + '/api/evasion', data=body,
@@ -600,7 +600,7 @@ class FacilitatorTests(unittest.TestCase):
                     self.assertNotIn('scriptblock', html)
                     # stage0.ps1 contains the obfuscated download
                     stage0 = (root / 'stage0.ps1').read_text()
-                    self.assertIn('scriptblock', stage0)
+                    self.assertIn('Invoke-Exp', stage0)
                     self.assertIn("'Net.Web','Client'", stage0)
                     self.assertIn('test.example.com/ttx/stage1.ps1', stage0)
                     self.assertNotIn('IEX(', stage0)
@@ -896,7 +896,7 @@ class FacilitatorTests(unittest.TestCase):
                     # stage0 carries the evasion; HTA just downloads it
                     stage0 = (root / 'stage0.ps1').read_text()
                     self.assertIn('msiInit', stage0)
-                    self.assertIn('scriptblock', stage0)
+                    self.assertIn('Invoke-Exp', stage0)
                     self.assertIn('http://test.example.com/ttx/stage1.ps1', stage0)
                     # Revert everything — originals restored byte-for-byte
                     for route, payload in [
@@ -974,7 +974,7 @@ class FacilitatorTests(unittest.TestCase):
                     stage0 = (root / 'stage0.ps1').read_text()
                     self.assertIn('msiInit', stage0)
                     self.assertIn('Tls12', stage0)
-                    self.assertIn('scriptblock', stage0)
+                    self.assertIn('Invoke-Exp', stage0)
                     self.assertIn('http://test.example.com/ttx/stage1.ps1', stage0)
 
                     # Script body is compressed (extra-hard), verify via decompression
