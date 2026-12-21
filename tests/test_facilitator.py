@@ -1147,21 +1147,26 @@ class FacilitatorTests(unittest.TestCase):
                     self.assertTrue(data['ok'])
                     self.assertTrue(data['flags']['defender'])
                     self.assertFalse(data['flags']['lolbin'])
-                    # AMSI should remain enabled — TermFix runs in a real
-                    # PowerShell session so AMSI bypass via stage0 is useful
+                    # AMSI should remain enabled — bypass is inlined in encoded cmd
                     self.assertTrue(server._evasion_flags['amsi'])
-                    # stage0 should be generated with AMSI bypass (obfuscated)
-                    stage0 = (root / 'stage0.ps1').read_text()
-                    self.assertIn('msi', stage0)
-                    self.assertIn('ailed', stage0)
+                    # stage0 is inlined into encoded command, not a separate file
+                    self.assertFalse((root / 'stage0.ps1').exists())
+                    html = (root / 'index.html').read_text()
+                    import re as _re
+                    enc_match = _re.search(r'-e\s+([A-Za-z0-9+/=]+)', html)
+                    self.assertIsNotNone(enc_match)
+                    decoded = base64.b64decode(enc_match.group(1)).decode('utf-16-le')
+                    self.assertIn('msi', decoded)
+                    self.assertIn('ailed', decoded)
+                    self.assertIn('stage1.ps1', decoded)
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
                     server._evasion_flags = saved_ev
                     server._weapon_flags = saved_wp
 
-    def test_weaponization_defender_with_stage0(self):
-        """Defender mode with ETW evasion uses TermFix with stage0."""
+    def test_weaponization_defender_with_etw(self):
+        """Defender mode with ETW evasion inlines stage0 into encoded command."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             index_html = (
@@ -1201,17 +1206,16 @@ class FacilitatorTests(unittest.TestCase):
                     self.assertNotIn('conhost', html)
                     self.assertNotIn('iwr', html)
                     self.assertNotIn('iex', html)
-                    # Decode base64 — should reference stage0, not stage1
+                    # Decode base64 — stage0 is inlined, not a separate file
                     import re as _re
                     enc_match = _re.search(r'-e\s+([A-Za-z0-9+/=]+)', html)
                     self.assertIsNotNone(enc_match)
                     decoded = base64.b64decode(enc_match.group(1)).decode('utf-16-le')
-                    self.assertIn('stage0.ps1', decoded)
-                    self.assertNotIn('stage1.ps1', decoded)
+                    self.assertIn('PSEtwLogProvider', decoded)
+                    self.assertIn('http://test.example.com/ttx/stage1.ps1', decoded)
+                    self.assertNotIn('stage0.ps1', decoded)
+                    self.assertFalse((root / 'stage0.ps1').exists())
                     self.assertFalse((root / 'stage1.hta').exists())
-                    stage0 = (root / 'stage0.ps1').read_text()
-                    self.assertIn('PSEtwLogProvider', stage0)
-                    self.assertIn('http://test.example.com/ttx/stage1.ps1', stage0)
                 finally:
                     httpd.shutdown()
                     httpd.server_close()

