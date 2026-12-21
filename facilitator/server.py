@@ -782,8 +782,12 @@ def _remove_stage1_hta():
 
 def _apply_all_transforms():
     """Apply current evasion + weaponization + difficulty to all served .ps1 files and the clipboard cradle."""
-    # Defender mode (TermFix) is incompatible with LOLBin cradle (mshta)
+    # Defender mode (TermFix) is incompatible with AMSI bypass and LOLBin.
+    # AMSI scans -EncodedCommand content before execution, so the bypass
+    # triggers PsAttack.B detection before it can take effect.  The payload
+    # scripts pass AMSI without a bypass, so it's counterproductive.
     if _weapon_flags['defender']:
+        _evasion_flags['amsi'] = False
         _weapon_flags['lolbin'] = False
     transforms_active = (
         any(_evasion_flags.values())

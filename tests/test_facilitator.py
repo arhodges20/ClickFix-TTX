@@ -1113,8 +1113,8 @@ class FacilitatorTests(unittest.TestCase):
                     server._evasion_flags = saved_ev
                     server._weapon_flags = saved_wp
 
-    def test_weaponization_defender_disables_lolbin_keeps_amsi(self):
-        """Defender mode auto-disables LOLBin but allows AMSI bypass."""
+    def test_weaponization_defender_disables_amsi_and_lolbin(self):
+        """Defender mode auto-disables AMSI bypass and LOLBin cradle."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             index_html = (
@@ -1147,18 +1147,9 @@ class FacilitatorTests(unittest.TestCase):
                     self.assertTrue(data['ok'])
                     self.assertTrue(data['flags']['defender'])
                     self.assertFalse(data['flags']['lolbin'])
-                    # AMSI should remain enabled — bypass is inlined in encoded cmd
-                    self.assertTrue(server._evasion_flags['amsi'])
-                    # stage0 is inlined into encoded command, not a separate file
-                    self.assertFalse((root / 'stage0.ps1').exists())
-                    html = (root / 'index.html').read_text()
-                    import re as _re
-                    enc_match = _re.search(r'-e\s+([A-Za-z0-9+/=]+)', html)
-                    self.assertIsNotNone(enc_match)
-                    decoded = base64.b64decode(enc_match.group(1)).decode('utf-16-le')
-                    self.assertIn('msi', decoded)
-                    self.assertIn('ailed', decoded)
-                    self.assertIn('stage1.ps1', decoded)
+                    # AMSI should be force-disabled — AMSI scans -EncodedCommand
+                    # content before execution so the bypass triggers PsAttack.B
+                    self.assertFalse(server._evasion_flags['amsi'])
                 finally:
                     httpd.shutdown()
                     httpd.server_close()
