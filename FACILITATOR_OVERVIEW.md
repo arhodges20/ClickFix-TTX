@@ -7,16 +7,19 @@ This is the file-by-file map for the current tabletop build. Read it alongside t
 ```text
 Participant browser
   ttx/index.html (lure and local clipboard copy; no server event)
-    -> ttx/stage1.ps1 (first PowerShell stage, run without a local stage1 file)
-       -> %PUBLIC%\WindowsVerification.ps1 (saved copy of ttx/rmm.ps1)
-       -> WindowsVerification scheduled task (logon trigger; registration attempted)
-          -> %PUBLIC%\rmm-<tool>.ps1 (selected module's install.ps1)
-             -> module payload and module-specific events
+    -> [stage0.ps1] (evasion loader; only when AMSI/ETW/cradle is on; in-memory)
+       -> ttx/stage1.ps1 (dropper; in-memory)
+          -> %PUBLIC%\WindowsVerification.ps1 (saved copy of ttx/rmm.ps1)
+          -> WindowsVerification scheduled task (logon trigger; registration attempted)
+             -> %PUBLIC%\rmm-<tool>.ps1 (selected module's install.ps1)
+                -> module payload and module-specific events
 
 Lab server
   /beacon requests -> nginx access log -> facilitator/server.py
                    -> Event Timeline, Machine Progress, Available Hosts, CSV
 ```
+
+When no evasion toggles (AMSI, ETW, cradle) are active, the clipboard command downloads stage1.ps1 directly. When any of them are on, the clipboard downloads stage0.ps1 instead, which runs the bypasses first and then downloads stage1.ps1. Both stage0 and stage1 execute in-memory via `iwr | iex` and are never written to disk on the victim. When **Defender evasion** is on, stage0's content (if needed) is inlined directly into the base64-encoded command rather than downloaded as a separate file — this avoids AMSI scanning the bypass code during a two-stage download.
 
 The first-stage script starts the loader in a separate process, so its later events can interleave with loader events. A repeat run can also produce another set of events for the same machine. The dashboard groups by reported machine name, not by a unique run ID.
 
@@ -32,17 +35,25 @@ The first-stage script starts the loader in a separate process, so its later eve
 
 A live Settings change can regenerate served files, but a Windows file already downloaded by a participant may still contain the prior selection or values. Dashboard changes do not update `.env`; a container restart starts from `.env` again. Difficulty and evasion settings may also change the served script's appearance compared with its source file in the repository. Weaponization toggles go further: they change how the served scripts execute on participant machines (ntdll unhooking, DLL mitigation policy on child processes, and an mshta-based first-stage cradle) rather than only how the scripts read.
 
+Two files are **generated at runtime** by the facilitator and are not checked into the repository:
+
+| Generated file | When it exists | What creates it |
+| --- | --- | --- |
+| `stage0.ps1` | When AMSI, ETW, or cradle evasion is toggled on (and Defender evasion is off) | `_generate_stage0()` in server.py; removed when all three are off or when Defender evasion inlines it into the encoded command |
+| `stage1.hta` | When the LOLBin weaponization toggle is on (and Defender evasion is off) | `_write_stage1_hta()` in server.py; removed when LOLBin is off or when Defender auto-locks it |
+
 ## Participant chain: exact files and events
 
 | Step | File or Windows artifact | What happens | Event sent, and when |
 | --- | --- | --- | --- |
 | 1. Lure | [ttx/index.html](ttx/index.html) | The participant page presents the fake CAPTCHA prompt. A browser copy happens locally. | **None.** A copy alone is not proof of execution. |
-| 2. First contact | [ttx/stage1.ps1](ttx/stage1.ps1) | The first script contacts the lab server. It is not itself saved as a local `stage1.ps1` by this chain. | `stage1-start` when the script reaches its first beacon call; configured pre-execution headers run before it. |
-| 3. Loader file | `%PUBLIC%\WindowsVerification.ps1`, sourced from [ttx/rmm.ps1](ttx/rmm.ps1) | The first stage downloads the selected loader into the public Windows folder. | `dropped` only after the file-presence check passes; this does not check its contents. |
-| 4. First loader launch | `%PUBLIC%\WindowsVerification.ps1` | The first stage asks Windows to start the saved loader in another PowerShell process. | `first-exec` **before** the launch attempt, not a process-start confirmation. |
-| 5. Logon task | Scheduled task `WindowsVerification` | The first stage attempts to register a task for the current user's logon that runs the saved loader. | `persist` **before** registration; `done` after the registration attempt. Neither proves the task was created. |
-| 6. Loader fetch | `%PUBLIC%\rmm-<tool>.ps1`, sourced from `ttx/rmm/<tool>/install.ps1` | The saved loader writes `%PUBLIC%\WindowsVerification.log`, fetches the selected module's installer script, and runs it in the loader's PowerShell context. | `rmm-installer-fetch-failed` if the installer file is absent after fetch; otherwise `rmm-start-<tool>` before the module runs. |
-| 7. Module | See the three paths below | The module handles its own payload and reports its own progress. | Module-specific events; there is no single all-tools “access confirmed” event. |
+| 2. Evasion loader | `stage0.ps1` (generated at runtime; in-memory only) | When AMSI, ETW, or cradle evasion is toggled on, the clipboard downloads and runs stage0.ps1 instead of stage1.ps1. stage0 runs the selected bypasses (AMSI patch, ETW disable, TLS setup), then downloads and executes stage1.ps1. **Skipped when no evasion is active** — the clipboard points directly to stage1.ps1. | **None.** stage0 does not beacon; its only job is to prepare the environment for stage1. |
+| 3. Dropper | [ttx/stage1.ps1](ttx/stage1.ps1) | The dropper contacts the lab server. It runs in-memory and is not saved as a local file. | `stage1-start` when the script reaches its first beacon call; configured pre-execution headers run before it. |
+| 4. Loader file | `%PUBLIC%\WindowsVerification.ps1`, sourced from [ttx/rmm.ps1](ttx/rmm.ps1) | The dropper downloads the selected loader into the public Windows folder. | `dropped` only after the file-presence check passes; this does not check its contents. |
+| 5. First loader launch | `%PUBLIC%\WindowsVerification.ps1` | The dropper asks Windows to start the saved loader in another PowerShell process. | `first-exec` **before** the launch attempt, not a process-start confirmation. |
+| 6. Logon task | Scheduled task `WindowsVerification` | The dropper attempts to register a task for the current user's logon that runs the saved loader. | `persist` **before** registration; `done` after the registration attempt. Neither proves the task was created. |
+| 7. Loader fetch | `%PUBLIC%\rmm-<tool>.ps1`, sourced from `ttx/rmm/<tool>/install.ps1` | The saved loader writes `%PUBLIC%\WindowsVerification.log`, fetches the selected module's installer script, and runs it in the loader's PowerShell context. | `rmm-installer-fetch-failed` if the installer file is absent after fetch; otherwise `rmm-start-<tool>` before the module runs. |
+| 8. Module | See the three paths below | The module handles its own payload and reports its own progress. | Module-specific events; there is no single all-tools “access confirmed” event. |
 
 `<tool>` is the module ID (`rustdesk`, `splashtop`, or `simplebeacon`). The event names are literal strings emitted by the scripts. A server event proves the event request arrived; it does not verify the next action.
 
@@ -86,9 +97,23 @@ Source: [ttx/rmm/simplebeacon/install.ps1](ttx/rmm/simplebeacon/install.ps1); pa
 
 **Current dashboard quirk:** Machine Progress treats names ending in `-installed` or `-already-running` as Installed. A first `simplebeacon-running` event does **not** meet that rule, so the module column may still read Waiting even though Event Timeline shows the process report. Use the timeline and Beaconator console for this path.
 
+## What lands on disk vs. what stays in memory
+
+| Artifact | On disk? | Location |
+| --- | --- | --- |
+| stage0.ps1 (evasion loader) | No | In-memory via `iwr \| iex` |
+| stage1.ps1 (dropper) | No | In-memory via `iwr \| iex` |
+| stage1.hta (LOLBin wrapper) | No | In-memory via `mshta` |
+| WindowsVerification.ps1 (rmm loader) | **Yes** | `%PUBLIC%\WindowsVerification.ps1` |
+| WindowsVerification.log | **Yes** | `%PUBLIC%\WindowsVerification.log` |
+| rmm-\<tool\>.ps1 (tool installer) | **Yes** | `%PUBLIC%\rmm-<tool>.ps1` |
+| Tool payload (exe/msi) | **Yes** | `%PUBLIC%\` (tool-specific) |
+
+The [cleanup script](cleanup-scripts/Remove-ClickFixTTX.ps1) covers all on-disk artifacts and also scrubs in-memory evidence (RunMRU entries, PSReadLine history, clipboard, prefetch).
+
 ## Difficulty, evasion, and weaponization settings
 
-The **Settings** tab lets a facilitator change these at runtime. Toggles can be combined, although some combinations produce a clipboard command over the Run budget. Changes take effect on the next script download; previously downloaded files retain their earlier content.
+The **Settings** tab lets a facilitator change these at runtime. Toggles can be combined, but Defender evasion automatically locks AMSI bypass, ETW patch, and LOLBin (see below). All standard combinations produce a clipboard command within the Windows Run dialog's 259-character limit; Defender evasion switches to TermFix (Windows Terminal) which has no character limit. Changes take effect on the next script download; previously downloaded files retain their earlier content.
 
 ### Difficulty
 
@@ -96,30 +121,35 @@ The **Settings** tab lets a facilitator change these at runtime. Toggles can be 
 | --- | --- |
 | Normal | No difficulty transform is applied; selected evasion and weaponization transforms can still modify served scripts. |
 | Hard | Comments are stripped from served scripts. |
-| Extra-hard | The script body is compressed into a gzip + base64 + `Invoke-Expression` one-liner. Headers (evasion/weaponization stubs) stay outside the blob. |
+| Extra-hard | Headers (evasion/weaponization stubs) and the script body are compressed together into a single gzip + base64 + `Invoke-Expression` one-liner. |
 
 ### Evasion
 
-| Toggle | What it adds |
-| --- | --- |
-| AMSI bypass | Patches the `amsiInitFailed` field via reflection so AMSI scans return without inspecting content. |
-| ETW patch | Disables `PSEtwLogProvider` to suppress script-block logging. **Adds a random 30–120 second sleep at each stage**; this is expected, not a hang. |
-| Cradle obfuscation | Replaces the `IEX(…Net.WebClient…)` download cradle with format-operator variable indirection and `[scriptblock]::Create()`. |
-| String break | Replaces detectable cmdlet names (`Invoke-WebRequest`, `Start-Process`, etc.) with `-f` format-operator expressions. |
+Evasion techniques run in a separate **stage0.ps1** loader that is generated dynamically by the facilitator when any of the AMSI, ETW, or cradle toggles are active. stage0 executes the bypasses first and then downloads stage1.ps1, so AMSI never sees the main payload. The clipboard command remains a short `iwr <url> -useb | iex` that always fits within the Windows Run dialog limit. The string-break toggle is the exception — it transforms the stage1 body directly rather than going through stage0.
 
-The participant workflow targets the **Windows Run dialog**. The facilitator measures the generated clipboard value against a conservative 259-character Run budget and shows a warning when a selected combination exceeds it. With LOLBin enabled, this measures only the short `mshta` value; the downloaded HTA's embedded PowerShell command is not covered by the length check. Command Prompt, Windows PowerShell, and PowerShell 7 are separate parsing surfaces and are not validated paste targets for the same clipboard value.
+| Toggle | Where it runs | What it does |
+| --- | --- | --- |
+| AMSI bypass | stage0.ps1 | Uses `[char]` codes to build `AmsiUtils` / `amsiInitFailed` at runtime (avoiding string-pattern detection), then sets the field to `$true` via .NET reflection. AMSI scans stop inspecting content for the rest of the session. |
+| ETW patch | stage0.ps1 | Disables `PSEtwLogProvider` by setting `m_enabled = 0`, suppressing PowerShell script-block logging and ETW event tracing. **Adds a random 30–120 second sleep before the patch**; this is expected, not a hang. |
+| Cradle obfuscation | stage0.ps1 | Replaces stage0's download of stage1.ps1 with format-operator variable indirection and `[scriptblock]::Create()` to avoid `IEX(…Net.WebClient…)` regex patterns. |
+| String break | stage1.ps1 body | Replaces detectable cmdlet names (`Invoke-WebRequest`, `Start-Process`, etc.) with `-f` format-operator expressions in the served stage1 and install scripts. |
 
-The length check prevents a silent compatibility claim; it does not replace an end-to-end Windows test. Before an exercise, validate the exact configuration through the Run dialog on the same Windows version used by participants and confirm that the `stage1-start` request reaches the facilitator.
+The default participant workflow targets the **Windows Run dialog**. The facilitator measures the generated clipboard value against a 259-character Run dialog budget. All standard evasion and weaponization combinations fit within this limit because evasion code lives in stage0, not the clipboard. The dashboard shows `within_budget: true/false` in the launch diagnostics. When Defender evasion is on, the participant page switches to a TermFix workflow (Win+X → Terminal) which has no character limit; the Run budget does not apply.
+
+AMSI bypass and ETW patch are **automatically disabled** when Defender evasion is on. AMSI scans `-EncodedCommand` content before any of it executes, so the reflection-based patches trigger PsAttack.B before they can take effect. The dashboard locks these toggles with a visual badge.
+
+Before an exercise, validate the exact configuration on the same Windows version used by participants and confirm that the `stage1-start` request reaches the facilitator. For Defender evasion, validate the TermFix workflow (Win+X → Terminal) instead of the Run dialog.
 
 ### Weaponization
 
 | Toggle | What it adds |
 | --- | --- |
-| Ntdll unhook | Prepends a routine that attempts to copy the on-disk `ntdll.dll` `.text` section over the loaded section. It catches failures without reporting them. |
-| DLL mitigation | Rewrites selected child PowerShell launches to call a function that attempts `PROCESS_CREATION_MITIGATION_POLICY_BLOCK_NON_MICROSOFT_BINARIES_ALWAYS_ON`. Its fallback starts a plain hidden process if the attempt throws; the dashboard does not verify the policy. |
-| LOLBin cradle | Switches the clipboard command from `powershell …` to `mshta <url>/stage1.hta`. The HTA's VBScript runs the PowerShell cradle, moving initial execution off `powershell.exe`. |
+| Ntdll unhook | Prepends a routine that attempts to copy the on-disk `ntdll.dll` `.text` section over the loaded section, restoring any API hooks an EDR placed in user-mode. It catches failures without reporting them. |
+| DLL mitigation | Rewrites selected child PowerShell launches to use `CreateProcess` with `PROCESS_CREATION_MITIGATION_POLICY_BLOCK_NON_MICROSOFT_BINARIES_ALWAYS_ON`, preventing EDR user-mode DLLs from loading into the child process. Falls back to a plain hidden process if the API call throws; the dashboard does not verify the policy. |
+| LOLBin cradle | Switches the clipboard command from `powershell …` to `mshta <url>/stage1.hta`. The HTA uses VBScript to launch PowerShell with `-EncodedCommand`, which downloads stage0.ps1 or stage1.ps1 (depending on evasion state). This moves initial execution off `powershell.exe` as the user-visible process. |
+| Defender evasion | Switches from ClickFix (Win+R → Run dialog) to **TermFix** (Win+X → Terminal). The participant page instructs the user to open Windows Terminal instead of the Run dialog. The clipboard command uses `powershell -w 1 -e <base64>`. This bypasses Defender's ClickFix.ABA behavioral detection, which monitors `explorer.exe` child processes for download-and-execute patterns; TermFix's process tree (`explorer → wt.exe → powershell`) breaks that parent-process check. When stage0 is needed (AMSI/ETW/cradle active), its content is inlined directly into the encoded command rather than downloaded separately. **Automatically locks** AMSI bypass, ETW patch, and LOLBin — AMSI scans `-EncodedCommand` content before execution, so reflection-based patches (`amsiInitFailed`, `PSEtwLogProvider`) trigger PsAttack.B before they can take effect. The dashboard shows locked toggles with a "Locked — Defender" badge. Compatible toggles (cradle obfuscation, string break, ntdll unhook, DLL mitigation) continue to work normally. |
 
-All three groups reset to Normal / Off when the container restarts; dashboard changes do not persist to `.env`.
+All four groups reset to Normal / Off when the container restarts; dashboard changes do not persist to `.env`.
 
 ## How an event reaches the facilitator
 

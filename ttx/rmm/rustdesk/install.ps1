@@ -67,14 +67,20 @@ if ($WasRunning) {
 
 # ---- arm + report (fresh installs AND already-running machines) ----------
 
-# Resolve the installed binary AFTER the install. On a fresh host it does not
-# exist when this script starts; the downloaded bootstrap EXE prints extraction
-# messages along with --get-id output and is less reliable for CLI commands.
-$RdExe = @("$env:ProgramFiles\RustDesk\rustdesk.exe", "${env:ProgramFiles(x86)}\RustDesk\rustdesk.exe") |
-         Where-Object { Test-Path $_ } | Select-Object -First 1
+# Resolve the installed binary AFTER the install. The silent installer
+# extracts and registers the service in the background, so the process
+# may appear before the EXE is written to Program Files.  Retry for up
+# to 2 minutes before falling back to the downloaded bootstrap EXE.
+$RdExe = $null
+$RdPaths = @("$env:ProgramFiles\RustDesk\rustdesk.exe", "${env:ProgramFiles(x86)}\RustDesk\rustdesk.exe")
+for ($w = 0; $w -lt 12; $w++) {
+  $RdExe = $RdPaths | Where-Object { Test-Path $_ } | Select-Object -First 1
+  if ($RdExe) { break }
+  Start-Sleep -Seconds 10
+}
 if (-not $RdExe) {
   $RdExe = $File
-  Add-Content $Log "$(Get-Date -f s)  installed RustDesk EXE not found; using downloaded EXE"
+  Add-Content $Log "$(Get-Date -f s)  installed RustDesk EXE not found after 2 min; using downloaded EXE"
 }
 
 # Set the permanent unattended-access password so the operator can connect

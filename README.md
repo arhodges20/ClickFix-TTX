@@ -41,9 +41,22 @@ If `.env` already exists, skip the copy command so you keep its settings. Select
 
 | Module | What to provide on the Docker host |
 | --- | --- |
-| RustDesk | Save the Windows host executable as `ttx/rmm/rustdesk/rustdesk-host.exe`. Set `RUSTDESK_PASSWORD` in `.env`. Get the executable from the [official RustDesk releases](https://github.com/rustdesk/rustdesk/releases). |
+| RustDesk | Save the Windows host executable as `ttx/rmm/rustdesk/rustdesk-host.exe`. Set `RUSTDESK_PASSWORD` in `.env`. Get the executable from the [official RustDesk releases](https://github.com/rustdesk/rustdesk/releases). See the example command below. |
 | Splashtop | Save your deployment MSI as `ttx/rmm/splashtop/streamer.msi`. Set `SPLASHTOP_DCODE` in `.env`. |
 | Beaconator | Its PowerShell payload is included. Set `BEACONATOR_SERVER` in `.env`; change the optional port, encoding, or interval only if your server requires it. |
+
+**RustDesk example:** download the latest Windows host executable and place it in the expected path:
+
+```sh
+# Find the latest release tag
+LATEST=$(curl -sI https://github.com/rustdesk/rustdesk/releases/latest | grep -i '^location:' | sed 's|.*/||' | tr -d '\r')
+
+# Download the Windows x86_64 host executable
+curl -Lo ttx/rmm/rustdesk/rustdesk-host.exe \
+  "https://github.com/rustdesk/rustdesk/releases/download/${LATEST}/rustdesk-${LATEST}-x86_64.exe"
+```
+
+Verify the file is in place with `bash preflight.sh`. The download URL follows the naming convention `rustdesk-<version>-x86_64.exe`; check the [releases page](https://github.com/rustdesk/rustdesk/releases) if the naming changes.
 
 Edit `.env` with `nano .env` or another editor. Quote a value if it contains shell characters, for example `RUSTDESK_PASSWORD='your-value-here'`. Keep `.env` and deployment binaries out of Git. `PAYLOAD MISSING` in the setup menu means the expected installer file is not yet in place.
 
@@ -74,13 +87,13 @@ The **Settings** tab exposes three groups of toggles that change the served scri
 
 | Group | Toggles | Effect |
 | --- | --- | --- |
-| **Difficulty** | Normal / Hard / Extra-hard | Hard strips comments; extra-hard compresses the script body into a gzip+base64+IEX one-liner. |
+| **Difficulty** | Normal / Hard / Extra-hard | Hard strips comments; extra-hard compresses headers and script body together into a gzip+base64+IEX one-liner. |
 | **Evasion** | AMSI bypass, ETW patch, Cradle obfuscation, String break | Individual flags that add bypass stubs, obfuscate the download cradle, or replace detectable cmdlet names with format-operator expressions. |
-| **Weaponization** | Ntdll unhook, DLL mitigation, LOLBin cradle | Unhooking copies the on-disk ntdll `.text` section into the running process, mitigation attempts to apply a child-process binary signing policy, and LOLBin switches the first-stage clipboard command from `powershell` to `mshta`. |
+| **Weaponization** | Ntdll unhook, DLL mitigation, LOLBin cradle, Defender evasion | Unhooking copies the on-disk ntdll `.text` section into the running process, mitigation attempts to apply a child-process binary signing policy, LOLBin switches the first-stage clipboard command from `powershell` to `mshta`, and Defender evasion switches to a TermFix attack (Win+X → Terminal) to bypass Defender's ClickFix.ABA behavioral detection. Defender evasion automatically locks AMSI bypass, ETW patch, and LOLBin (reflection-based patches trigger PsAttack.B inside `-EncodedCommand` before they can execute). |
 
 Toggles can be combined, but some combinations exceed the supported launch budget described below. The ETW patch adds a random 30–120 second sleep at each stage; this is expected behavior, not a hang. Changes apply immediately to the next script download; a file already on the participant VM keeps its prior version.
 
-The participant instructions target the **Windows Run dialog**. The dashboard reports the generated clipboard command length and warns when it exceeds the conservative 259-character Run budget. This is a length check, not a launch or success check. With the LOLBin option, it measures the short `mshta` clipboard value, not the PowerShell command inside the downloaded HTA. Command Prompt, Windows PowerShell, and PowerShell 7 have different parsing behavior and are not validated paste targets. Treat a length warning as an unsupported Run configuration; validate any within-budget configuration on the exercise's Windows version.
+The default participant instructions target the **Windows Run dialog** (Win+R). When the Defender evasion toggle is on, the participant page switches to a **TermFix** workflow that instructs the user to open Windows Terminal via Win+X → Terminal instead. TermFix uses `-EncodedCommand` and has no character limit. The dashboard reports the generated clipboard command length and warns when it exceeds the conservative 259-character Run budget. This is a length check, not a launch or success check. With the LOLBin option, it measures the short `mshta` clipboard value, not the PowerShell command inside the downloaded HTA. Command Prompt, Windows PowerShell, and PowerShell 7 have different parsing behavior and are not validated paste targets. Treat a length warning as an unsupported Run configuration; validate any within-budget configuration on the exercise's Windows version.
 
 ### 6. Rehearse on the Windows VM
 
