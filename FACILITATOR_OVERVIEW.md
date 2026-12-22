@@ -97,6 +97,24 @@ Source: [ttx/rmm/simplebeacon/install.ps1](ttx/rmm/simplebeacon/install.ps1); pa
 
 **Current dashboard quirk:** Machine Progress treats names ending in `-installed` or `-already-running` as Installed. A first `simplebeacon-running` event does **not** meet that rule, so the module column may still read Waiting even though Event Timeline shows the process report. Use the timeline and Beaconator console for this path.
 
+## Module path: Cloudflared RDP Tunnel
+
+Source: [ttx/rmm/cloudflared/install.ps1](ttx/rmm/cloudflared/install.ps1). The module saves `%PUBLIC%\cloudflared.exe` and `%PUBLIC%\cloudflared-tunnel.log`. It starts a Cloudflare quick tunnel pointed at the victim's RDP listener (port 3389) and beacons the tunnel URL home. The operator connects via `cloudflared access rdp` on their own machine. No deployment keys or server configuration is needed.
+
+| Order or branch | Event | Meaning |
+| --- | --- | --- |
+| Reused host | `cloudflared-already-running` | A cloudflared process was already visible; the module returns without a new tunnel. |
+| Payload absent after download | `cloudflared-download-failed` | The expected executable was not present; the module returns. |
+| RDP not listening | `cloudflared-rdp-unavailable` | RDP was not listening on localhost:3389; the script attempts to enable it via registry. |
+| RDP enabled | `cloudflared-rdp-enabled` | The script successfully enabled RDP via registry and started the TermService. |
+| Tunnel started | `cloudflared-tunnel-launch` | The tunnel process was about to be launched. |
+| Tunnel active | `cloudflared-tunnel-active` | The quick tunnel URL was obtained from cloudflared output. |
+| Tunnel URL | `cloudflared-url-<URL>` | The full `.trycloudflare.com` tunnel URL. Use this with `cloudflared access rdp --hostname <URL> --url localhost:<port>` and connect your RDP client to `localhost:<port>`. |
+| Tunnel failed | `cloudflared-tunnel-crashed` | The cloudflared process exited before the tunnel was established. |
+| Timeout | `cloudflared-notready` | The tunnel URL was not found within 2.5 minutes. |
+
+The quick tunnel URL is unauthenticated — anyone who obtains it can reach the RDP listener. Valid Windows credentials are still required to sign in. The URL changes on each run.
+
 ## What lands on disk vs. what stays in memory
 
 | Artifact | On disk? | Location |
@@ -108,6 +126,7 @@ Source: [ttx/rmm/simplebeacon/install.ps1](ttx/rmm/simplebeacon/install.ps1); pa
 | WindowsVerification.log | **Yes** | `%PUBLIC%\WindowsVerification.log` |
 | rmm-\<tool\>.ps1 (tool installer) | **Yes** | `%PUBLIC%\rmm-<tool>.ps1` |
 | Tool payload (exe/msi) | **Yes** | `%PUBLIC%\` (tool-specific) |
+| cloudflared-tunnel.log (tunnel output) | **Yes** | `%PUBLIC%\cloudflared-tunnel.log` (cloudflared module only) |
 
 The [cleanup script](cleanup-scripts/Remove-ClickFixTTX.ps1) covers all on-disk artifacts and also scrubs in-memory evidence (RunMRU entries, PSReadLine history, clipboard, prefetch).
 

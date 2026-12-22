@@ -1,0 +1,6 @@
+# ttx/rmm/cloudflared/manifest - read by setup.sh and select-rmm.sh
+TOOL_ID=cloudflared
+DISPLAY_NAME="Cloudflared RDP Tunnel (silent)"
+PAYLOAD_FILE=cloudflared.exe
+CHECK_PROCESS=cloudflared
+README="Download cloudflared.exe from github.com/cloudflare/cloudflared/releases (latest cloudflared-windows-amd64.exe) and save it as ttx/rmm/cloudflared/cloudflared.exe"

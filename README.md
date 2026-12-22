@@ -44,6 +44,7 @@ If `.env` already exists, skip the copy command so you keep its settings. Select
 | RustDesk | Save the Windows host executable as `ttx/rmm/rustdesk/rustdesk-host.exe`. Set `RUSTDESK_PASSWORD` in `.env`. Get the executable from the [official RustDesk releases](https://github.com/rustdesk/rustdesk/releases). See the example command below. |
 | Splashtop | Save your deployment MSI as `ttx/rmm/splashtop/streamer.msi`. Set `SPLASHTOP_DCODE` in `.env`. |
 | Beaconator | Its PowerShell payload is included. Set `BEACONATOR_SERVER` in `.env`; change the optional port, encoding, or interval only if your server requires it. |
+| Cloudflared | Save `cloudflared.exe` as `ttx/rmm/cloudflared/cloudflared.exe`. No `.env` settings needed. Get it from the [official cloudflared releases](https://github.com/cloudflare/cloudflared/releases) (`cloudflared-windows-amd64.exe`). See the example command below. |
 
 **RustDesk example:** download the latest Windows host executable and place it in the expected path:
 
@@ -57,6 +58,13 @@ curl -Lo ttx/rmm/rustdesk/rustdesk-host.exe \
 ```
 
 Verify the file is in place with `bash preflight.sh`. The download URL follows the naming convention `rustdesk-<version>-x86_64.exe`; check the [releases page](https://github.com/rustdesk/rustdesk/releases) if the naming changes.
+
+**Cloudflared example:** download the latest Windows binary:
+
+```sh
+curl -Lo ttx/rmm/cloudflared/cloudflared.exe \
+  "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"
+```
 
 Edit `.env` with `nano .env` or another editor. Quote a value if it contains shell characters, for example `RUSTDESK_PASSWORD='your-value-here'`. Keep `.env` and deployment binaries out of Git. `PAYLOAD MISSING` in the setup menu means the expected installer file is not yet in place.
 
@@ -102,10 +110,13 @@ Take a VM snapshot first. Open the participant URL shown in the logs or dashboar
 - **RustDesk:** a silent host installation. In the supported Run-dialog workflow, use **Ctrl+Shift+Enter** after pasting to request elevation; the permanent password requires it. Use the reported connection ID and the password from `.env` in your RustDesk client. Verify an actual connection; a successful password command alone does not prove access. A separate Windows sign-in may still be required to unlock the console, especially if the VM is also accessed through RDP.
 - **Splashtop:** a visible MSI wizard and organization connection approval.
 - **Beaconator:** a PowerShell beacon checks in with the configured Beaconator server.
+- **Cloudflared:** a silent cloudflared tunnel pointed at the victim's RDP listener (port 3389). If RDP is disabled, the script attempts to enable it via registry (requires elevation). The tunnel URL is beaconed home and shown in the dashboard event timeline. Connect from your machine with `cloudflared access rdp --hostname <tunnel-url> --url localhost:LOCAL_PORT`, then point your RDP client at `localhost:LOCAL_PORT`. No `.env` configuration is needed; the tunnel uses a Cloudflare quick tunnel (unauthenticated — anyone with the URL and valid Windows credentials can connect).
 
 Watch **Machine progress** and **Event timeline** in the dashboard. `stage1-start` means the first script reached its beacon call and the request arrived at the server. A clipboard copy in the browser does not prove execution. Selected pre-execution headers can run before that beacon; an absent event does not identify which earlier step failed. The dashboard reports observed steps, not guaranteed remote access.
 
 For RustDesk, look for `rustdesk-installed` and `rustdesk-id-<ID>`. `rustdesk-password-set` means RustDesk printed confirmation; `rustdesk-password-unverified` means it returned without confirmation; `rustdesk-password-failed` means the command failed. Check the connection with your client in all cases. The ID is also available in `docker logs ttx-lab`; keep IDs and passwords away from participants.
+
+For Cloudflared, look for `cloudflared-tunnel-active` and `cloudflared-url-<URL>`. The URL is also available in `docker logs ttx-lab`. `cloudflared-rdp-unavailable` means RDP was not listening when the module started; `cloudflared-rdp-enabled` means the script successfully enabled it. The tunnel URL changes on each run.
 
 ### 7. Export and reset
 
@@ -135,7 +146,7 @@ The container generates the served scripts from the selected module and settings
 
 ## Event and module reference
 
-The first-stage event sequence is `stage1-start` → `dropped` → `first-exec` → `persist` → `done`. The loader may emit `rmm-start-<tool>` before or after the last first-stage events because it runs in another process. Later events come from the selected installer. Examples include `rustdesk-installed`, `splashtop-wizard-launch`, and `simplebeacon-running`. `rmm-download-failed`, `rmm-installer-fetch-failed`, and `<tool>-notready` signal setup or execution problems. Events are recorded from requests to `/beacon`; that endpoint intentionally returns 404.
+The first-stage event sequence is `stage1-start` → `dropped` → `first-exec` → `persist` → `done`. The loader may emit `rmm-start-<tool>` before or after the last first-stage events because it runs in another process. Later events come from the selected installer. Examples include `rustdesk-installed`, `splashtop-wizard-launch`, `simplebeacon-running`, and `cloudflared-tunnel-active`. `rmm-download-failed`, `rmm-installer-fetch-failed`, and `<tool>-notready` signal setup or execution problems. Events are recorded from requests to `/beacon`; that endpoint intentionally returns 404.
 
 Each folder under `ttx/rmm/` has a `manifest` and `install.ps1`, plus any required payload file. `setup.sh` and preflight discover modules from these folders. See [EXTENDING.md](EXTENDING.md) for the module format, customization, and testing guidance. See [cleanup-scripts/README.md](cleanup-scripts/README.md) for reset details.
 
