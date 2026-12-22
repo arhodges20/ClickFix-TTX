@@ -865,6 +865,13 @@ tr:hover .id-cell .copy-id { opacity: 1 }
               <div class="setting-desc">Uses TermFix (Win+X → Terminal) to bypass Defender's ClickFix.ABA detection. Locks AMSI bypass, ETW patch, and LOLBin (reflection patches trigger PsAttack.B)</div>
             </div>
           </label>
+          <label class="evasion-toggle-row" data-lockable="fileless">
+            <input type="checkbox" id="wpFileless">
+            <div>
+              <div class="setting-label">Fileless cloudflared <span class="lock-badge">Locked — requires cloudflared module</span></div>
+              <div class="setting-desc">Downloads cloudflared to a random temp path and deletes it after launch. Web shell variant keeps HTML and listener entirely in memory. No artifacts survive a reboot</div>
+            </div>
+          </label>
         </div>
         <div class="evasion-status" id="weaponStatus"></div>
       </div>
@@ -980,6 +987,7 @@ byId('rmmSwitch').addEventListener('click', async () => {
       msg.className = 'switch-msg ok';
       msg.textContent = '\u2713 ' + data.message;
       currentToolId = toolId;
+      updateDefenderLocks();
       refresh();
       loadCredentials();
       loadConfig();
@@ -1190,12 +1198,13 @@ const wpCheckboxes = {
   mitigation: byId('wpMitigation'),
   lolbin: byId('wpLolbin'),
   defender: byId('wpDefender'),
+  fileless: byId('wpFileless'),
 };
 const weaponStatus = byId('weaponStatus');
-let currentWeaponFlags = {unhook:false, mitigation:false, lolbin:false, defender:false};
+let currentWeaponFlags = {unhook:false, mitigation:false, lolbin:false, defender:false, fileless:false};
 
 const WEAPON_PRESETS = {
-  off: {unhook:false, mitigation:false, lolbin:false, defender:false},
+  off: {unhook:false, mitigation:false, lolbin:false, defender:false, fileless:false},
 };
 
 function syncWeaponCheckboxes(flags) {
@@ -1206,10 +1215,13 @@ function syncWeaponCheckboxes(flags) {
 }
 
 function updateDefenderLocks() {
-  const locked = currentWeaponFlags.defender;
+  const defLocked = currentWeaponFlags.defender;
+  const isCloudflared = currentToolId.startsWith('cloudflared');
   document.querySelectorAll('[data-lockable]').forEach(row => {
     const key = row.dataset.lockable;
-    const isLocked = locked && (key === 'amsi' || key === 'etw' || key === 'lolbin');
+    const isLocked =
+      (defLocked && (key === 'amsi' || key === 'etw' || key === 'lolbin')) ||
+      (key === 'fileless' && !isCloudflared);
     row.classList.toggle('locked', isLocked);
     const cb = row.querySelector('input[type=checkbox]');
     if (cb) cb.disabled = isLocked;
@@ -1454,6 +1466,7 @@ async function refresh(){
     byId('tool').textContent = status.tool;
     currentToolId = status.tool_id;
     byId('rmmSelect').value = currentToolId;
+    updateDefenderLocks();
     byId('payload').textContent = status.payload_ready ? 'Present' : 'Missing';
     byId('url').textContent = status.url || 'Starting\u2026';
 

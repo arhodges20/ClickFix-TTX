@@ -671,7 +671,7 @@ class FacilitatorTests(unittest.TestCase):
             with patch.object(server, 'ROOT', root), \
                  patch.object(server, '_difficulty', 'normal'):
                 server._evasion_flags = {'amsi': False, 'etw': False, 'cradle': False, 'strings': False}
-                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False, 'fileless': False}
                 httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
                 thread.start()
@@ -720,7 +720,7 @@ class FacilitatorTests(unittest.TestCase):
             with patch.object(server, 'ROOT', root), \
                  patch.object(server, '_difficulty', 'normal'):
                 server._evasion_flags = {'amsi': False, 'etw': False, 'cradle': False, 'strings': False}
-                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False, 'fileless': False}
                 httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
                 thread.start()
@@ -773,7 +773,7 @@ class FacilitatorTests(unittest.TestCase):
             with patch.object(server, 'ROOT', root), \
                  patch.object(server, '_difficulty', 'normal'):
                 server._evasion_flags = {'amsi': False, 'etw': False, 'cradle': False, 'strings': False}
-                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False, 'fileless': False}
                 httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
                 thread.start()
@@ -828,7 +828,7 @@ class FacilitatorTests(unittest.TestCase):
             with patch.object(server, 'ROOT', root), \
                  patch.object(server, '_difficulty', 'normal'):
                 server._evasion_flags = {'amsi': False, 'etw': False, 'cradle': False, 'strings': False}
-                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False, 'fileless': False}
                 httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
                 thread.start()
@@ -865,7 +865,7 @@ class FacilitatorTests(unittest.TestCase):
             saved_wp = dict(server._weapon_flags)
             with patch.object(server, 'ROOT', root), \
                  patch.object(server, '_difficulty', 'normal'):
-                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False, 'fileless': False}
                 httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
                 thread.start()
@@ -907,7 +907,7 @@ class FacilitatorTests(unittest.TestCase):
             with patch.object(server, 'ROOT', root), \
                  patch.object(server, '_difficulty', 'normal'):
                 server._evasion_flags = {'amsi': False, 'etw': False, 'cradle': False, 'strings': False}
-                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False, 'fileless': False}
                 httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
                 thread.start()
@@ -997,7 +997,7 @@ class FacilitatorTests(unittest.TestCase):
             with patch.object(server, 'ROOT', root), \
                  patch.object(server, '_difficulty', 'normal'):
                 server._evasion_flags = {'amsi': False, 'etw': False, 'cradle': False, 'strings': False}
-                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False, 'fileless': False}
                 httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
                 thread.start()
@@ -1072,7 +1072,7 @@ class FacilitatorTests(unittest.TestCase):
             with patch.object(server, 'ROOT', root), \
                  patch.object(server, '_difficulty', 'normal'):
                 server._evasion_flags = {'amsi': False, 'etw': False, 'cradle': False, 'strings': False}
-                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False, 'fileless': False}
                 httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
                 thread.start()
@@ -1123,7 +1123,7 @@ class FacilitatorTests(unittest.TestCase):
             with patch.object(server, 'ROOT', root), \
                  patch.object(server, '_difficulty', 'normal'):
                 server._evasion_flags = {'amsi': False, 'etw': False, 'cradle': False, 'strings': False}
-                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False, 'fileless': False}
                 httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
                 thread.start()
@@ -1188,7 +1188,7 @@ class FacilitatorTests(unittest.TestCase):
             with patch.object(server, 'ROOT', root), \
                  patch.object(server, '_difficulty', 'normal'):
                 server._evasion_flags = {'amsi': True, 'etw': True, 'cradle': False, 'strings': False}
-                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': True, 'defender': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': True, 'defender': False, 'fileless': False}
                 httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
                 thread.start()
@@ -1233,7 +1233,7 @@ class FacilitatorTests(unittest.TestCase):
             with patch.object(server, 'ROOT', root), \
                  patch.object(server, '_difficulty', 'normal'):
                 server._evasion_flags = {'amsi': False, 'etw': False, 'cradle': False, 'strings': False}
-                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False, 'fileless': False}
                 httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
                 thread.start()
@@ -1285,6 +1285,76 @@ class FacilitatorTests(unittest.TestCase):
                     httpd.shutdown()
                     httpd.server_close()
 
+
+    def test_fileless_transforms_cloudflared_rdp(self):
+        """Fileless flag rewrites cloudflared RDP install to use temp paths and cleanup."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            rmm = root / 'rmm' / 'cloudflared'
+            rmm.mkdir(parents=True)
+            orig_script = (Path(__file__).resolve().parent.parent / 'ttx' / 'rmm' / 'cloudflared' / 'install.ps1').read_text()
+            (rmm / 'install.ps1').write_text(orig_script)
+            (rmm / 'manifest').write_text('TOOL_ID=cloudflared\nTOOL_NAME=Cloudflared\nPAYLOAD_FILE=cloudflared.exe')
+            source = Path(temporary) / 'source'
+            source.mkdir()
+            with patch.object(server, 'ROOT', root), \
+                 patch.object(server, 'SOURCE', source), \
+                 patch.object(server, '_difficulty', 'normal'):
+                server._evasion_flags = {'amsi': False, 'etw': False, 'cradle': False, 'strings': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False, 'fileless': True}
+                server._apply_all_transforms()
+                result = (rmm / 'install.ps1').read_text()
+                self.assertNotIn('$env:PUBLIC\\cloudflared.exe', result)
+                self.assertIn('GetRandomFileName', result)
+                self.assertIn('Remove-Item $File', result)
+                self.assertIn('Remove-Item $LogFile', result)
+                self.assertNotIn('$env:PUBLIC\\cloudflared-tunnel.log', result)
+
+    def test_fileless_transforms_cloudflared_webshell(self):
+        """Fileless flag rewrites cloudflared web shell to keep scripts in memory."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            rmm = root / 'rmm' / 'cloudflared-webshell'
+            rmm.mkdir(parents=True)
+            orig_script = (Path(__file__).resolve().parent.parent / 'ttx' / 'rmm' / 'cloudflared-webshell' / 'install.ps1').read_text()
+            (rmm / 'install.ps1').write_text(orig_script)
+            (rmm / 'manifest').write_text('TOOL_ID=cloudflared-webshell\nTOOL_NAME=Cloudflared Web Shell\nPAYLOAD_FILE=cloudflared.exe')
+            source = Path(temporary) / 'source'
+            source.mkdir()
+            with patch.object(server, 'ROOT', root), \
+                 patch.object(server, 'SOURCE', source), \
+                 patch.object(server, '_difficulty', 'normal'):
+                server._evasion_flags = {'amsi': False, 'etw': False, 'cradle': False, 'strings': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False, 'fileless': True}
+                server._apply_all_transforms()
+                result = (rmm / 'install.ps1').read_text()
+                self.assertNotIn('$env:PUBLIC\\cloudflared.exe', result)
+                self.assertIn('GetRandomFileName', result)
+                self.assertIn('kept in memory', result)
+                self.assertIn('EncodedCommand', result)
+                self.assertNotIn('-File `"$ShellPath`"', result)
+                self.assertIn('$env:_SHELL_HTML', result)
+
+    def test_fileless_does_not_affect_non_cloudflared(self):
+        """Fileless flag leaves non-cloudflared scripts untouched."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            rmm = root / 'rmm' / 'rustdesk'
+            rmm.mkdir(parents=True)
+            original = '$File = "$env:PUBLIC\\rustdesk-host.exe"\nStart-Process $File'
+            (rmm / 'install.ps1').write_text(original)
+            (rmm / 'manifest').write_text('TOOL_ID=rustdesk\nTOOL_NAME=RustDesk\nPAYLOAD_FILE=rustdesk-host.exe')
+            source = Path(temporary) / 'source'
+            source.mkdir()
+            with patch.object(server, 'ROOT', root), \
+                 patch.object(server, 'SOURCE', source), \
+                 patch.object(server, '_difficulty', 'normal'):
+                server._evasion_flags = {'amsi': False, 'etw': False, 'cradle': False, 'strings': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False, 'fileless': True}
+                server._apply_all_transforms()
+                result = (rmm / 'install.ps1').read_text()
+                self.assertIn('$env:PUBLIC\\rustdesk-host.exe', result)
+                self.assertNotIn('GetRandomFileName', result)
 
     def test_lure_get_returns_templates(self):
         """GET /api/lure lists all templates with the active one marked."""
