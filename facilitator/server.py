@@ -59,11 +59,32 @@ def _evasion_level():
 
 
 def _strip_ps1_comments(text):
-    """Remove PowerShell comments (full-line and block) from script text."""
+    """Remove PowerShell comments (full-line and block) from script text.
+
+    Preserves content inside here-strings (@'...'@ and @"..."@) where
+    characters like # are literal data, not comment markers.
+    """
     text = re.sub(r'<#.*?#>', '', text, flags=re.DOTALL)
     lines = []
+    in_here_string = False
+    here_close = None
     for line in text.splitlines():
         stripped = line.strip()
+        if in_here_string:
+            lines.append(line)
+            if stripped == here_close:
+                in_here_string = False
+            continue
+        if stripped.endswith("@'") or stripped == "@'":
+            in_here_string = True
+            here_close = "'@"
+            lines.append(line)
+            continue
+        if stripped.endswith('@"') or stripped == '@"':
+            in_here_string = True
+            here_close = '"@'
+            lines.append(line)
+            continue
         if stripped.startswith('#'):
             continue
         if not stripped:

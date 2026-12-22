@@ -265,6 +265,24 @@ class FacilitatorTests(unittest.TestCase):
                     httpd.server_close()
                     server._difficulty = 'normal'
 
+    def test_strip_comments_preserves_here_strings(self):
+        """Comment stripper must not remove # inside here-strings (CSS selectors, colors)."""
+        script = (
+            "# real comment\n"
+            "$html = @'\n"
+            "#output{color:#0c0c0c}\n"
+            "body{background:#333}\n"
+            "'@\n"
+            "# another comment\n"
+            "$x = 1\n"
+        )
+        result = server._strip_ps1_comments(script)
+        self.assertNotIn('# real comment', result)
+        self.assertNotIn('# another comment', result)
+        self.assertIn('#output{color:#0c0c0c}', result)
+        self.assertIn('body{background:#333}', result)
+        self.assertIn("$x = 1", result)
+
     def test_config_api_reads_and_writes_env(self):
         """GET /api/config returns vars; POST /api/config updates env and returns ok."""
         with tempfile.TemporaryDirectory() as temporary:
