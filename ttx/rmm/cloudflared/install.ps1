@@ -24,8 +24,14 @@ if ($WasRunning) {
 
 # Download if not present + clear MOTW
 if (-not (Test-Path $File)) {
-  Invoke-WebRequest -Uri $Url -OutFile $File -UseBasicParsing
-  Add-Content $Log "$(Get-Date -f s)  downloaded $Url"
+  try {
+    Invoke-WebRequest -Uri $Url -OutFile $File -UseBasicParsing
+    Add-Content $Log "$(Get-Date -f s)  downloaded $Url"
+  } catch {
+    Beacon 'cloudflared-download-failed'
+    Add-Content $Log "$(Get-Date -f s)  ERROR: download failed: $_"
+    return
+  }
 }
 Unblock-File $File
 
