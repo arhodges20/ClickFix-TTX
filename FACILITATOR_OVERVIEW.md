@@ -85,7 +85,7 @@ Source: [ttx/rmm/splashtop/install.ps1](ttx/rmm/splashtop/install.ps1). Its loca
 
 ## Module path: Beaconator
 
-Source: [ttx/rmm/simplebeacon/install.ps1](ttx/rmm/simplebeacon/install.ps1); payload source: [SimpleBeacon.ps1](ttx/rmm/simplebeacon/SimpleBeacon.ps1). The module saves `%PUBLIC%\SimpleBeacon.ps1`. Its installer events return to this lab's `/beacon` endpoint; the separate Beaconator process communicates with its configured server directly. The dashboard does not read that server's console.
+Source: [ttx/rmm/simplebeacon/install.ps1](ttx/rmm/simplebeacon/install.ps1); payload source: [SimpleBeacon.ps1](ttx/rmm/simplebeacon/SimpleBeacon.ps1). The module saves `%PUBLIC%\SimpleBeacon.ps1`. Its installer events return to this lab's `/beacon` endpoint; the separate Beaconator process communicates with its configured [BeaconatorC2](https://github.com/CroodSolutions/BeaconatorC2) server directly. The dashboard does not read that server's console.
 
 | Order or branch | Event | Meaning |
 | --- | --- | --- |
