@@ -1354,6 +1354,9 @@ class FacilitatorTests(unittest.TestCase):
                 self.assertIn('Remove-Item $File', result)
                 self.assertIn('Remove-Item $LogFile', result)
                 self.assertNotIn('$env:PUBLIC\\cloudflared-tunnel.log', result)
+                self.assertIn('-PassThru', result)
+                self.assertIn('$proc.Id', result)
+                self.assertNotIn("Get-Process -Name $Check", result)
 
     def test_fileless_transforms_cloudflared_webshell(self):
         """Fileless flag rewrites cloudflared web shell to keep scripts in memory."""
@@ -1379,6 +1382,8 @@ class FacilitatorTests(unittest.TestCase):
                 self.assertIn('EncodedCommand', result)
                 self.assertNotIn('-File `"$ShellPath`"', result)
                 self.assertIn('$env:_SHELL_HTML', result)
+                self.assertIn('-PassThru', result)
+                self.assertIn('$proc.Id', result)
 
     def test_fileless_does_not_affect_non_cloudflared(self):
         """Fileless flag leaves non-cloudflared install scripts untouched."""

@@ -832,6 +832,23 @@ def _fileless_cloudflared_transform(text, filepath):
         "$LogFile = Join-Path $env:TEMP ([System.IO.Path]::GetRandomFileName() + '.log')",
     )
 
+    # Capture PID with -PassThru so the polling loop can check by ID
+    # (the renamed binary means Get-Process -Name 'cloudflared' won't find it)
+    text = text.replace(
+        'Start-Process $File -ArgumentList',
+        '$proc = Start-Process $File -ArgumentList',
+    )
+    text = text.replace(
+        '-RedirectStandardError $LogFile',
+        '-RedirectStandardError $LogFile -PassThru',
+    )
+
+    # Replace name-based process check with PID-based check in polling loop
+    text = text.replace(
+        "Get-Process -Name $Check -ErrorAction SilentlyContinue",
+        "Get-Process -Id $proc.Id -ErrorAction SilentlyContinue",
+    )
+
     # Delete binary after process starts (the running process keeps it mapped)
     text = text.replace(
         "Add-Content $Log \"$(Get-Date -f s)  launched $Desc\"",
