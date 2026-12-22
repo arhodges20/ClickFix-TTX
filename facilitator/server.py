@@ -1173,6 +1173,13 @@ class Handler(BaseHTTPRequestHandler):
                 return
             ok, message = set_config(data)
             self.send(json.dumps({'ok': ok, 'error': '' if ok else message, 'message': message}).encode(), 'application/json')
+        elif route == '/api/events/clear':
+            try:
+                ACCESS_LOG.write_text('')
+            except OSError as exc:
+                self.send(json.dumps({'ok': False, 'error': str(exc)}).encode(), 'application/json')
+                return
+            self.send(json.dumps({'ok': True}).encode(), 'application/json')
         elif route == '/api/difficulty':
             length = int(self.headers.get('Content-Length', 0))
             body = self.rfile.read(length) if length else b'{}'
