@@ -502,6 +502,14 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       <span class="brand-copy"><strong>ClickFix TTX</strong><small>Facilitator</small></span>
     </div>
     <div class="topbar-right">
+      <select id="timezone" class="tz-select" title="Event timezone">
+        <option value="America/Phoenix">AZ (MST)</option>
+        <option value="America/New_York">Eastern</option>
+        <option value="America/Chicago">Central</option>
+        <option value="America/Denver">Mountain</option>
+        <option value="America/Los_Angeles">Pacific</option>
+        <option value="UTC">UTC</option>
+      </select>
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="dashboard">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
@@ -665,7 +673,6 @@ tr:hover .id-cell .copy-id { opacity: 1 }
 
     <div class="page-intro">
       <div><div class="eyebrow">Exercise workspace</div><h1>Settings</h1><p>Configure the active module and presentation of the exercise.</p></div>
-      <div class="live-pill"><span class="pulse"></span> Live feed · 3s refresh</div>
     </div>
 
     <!-- ── RMM Module ─────────────────────────────────────────────── -->
@@ -711,34 +718,6 @@ tr:hover .id-cell .copy-id { opacity: 1 }
         <div class="config-actions">
           <button class="btn btn-primary" id="configSave">Save &amp; rebake</button>
           <span class="config-msg" id="configMsg"></span>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── Display ─────────────────────────────────────────────────── -->
-    <div class="section">
-      <div class="section-head" style="border-bottom:none">
-        <div class="section-title">
-          <span class="icon icon-blue">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
-            </svg>
-          </span>
-          Display
-        </div>
-        <div class="setting-row">
-          <div>
-            <div class="setting-label">Event timezone</div>
-            <div class="setting-desc">Timestamps shown on the dashboard and CSV export</div>
-          </div>
-          <select id="timezone">
-            <option value="America/Phoenix">Arizona (MST)</option>
-            <option value="America/New_York">Eastern</option>
-            <option value="America/Chicago">Central</option>
-            <option value="America/Denver">Mountain</option>
-            <option value="America/Los_Angeles">Pacific</option>
-            <option value="UTC">UTC</option>
-          </select>
         </div>
       </div>
     </div>
