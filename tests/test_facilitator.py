@@ -1286,10 +1286,55 @@ class FacilitatorTests(unittest.TestCase):
                     httpd.server_close()
 
 
+    def _make_fileless_tree(self, root):
+        """Set up a minimal ROOT tree with stage1, rmm, and a cloudflared module."""
+        src = Path(__file__).resolve().parent.parent / 'ttx'
+        (root / 'stage1.ps1').write_text((src / 'stage1.ps1').read_text())
+        (root / 'rmm.ps1').write_text((src / 'rmm.ps1').read_text())
+        return root
+
+    def test_fileless_transforms_stage1(self):
+        """Fileless flag rewrites stage1.ps1 to use temp path and skip persistence."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._make_fileless_tree(Path(temporary))
+            source = Path(temporary) / 'source'
+            source.mkdir()
+            with patch.object(server, 'ROOT', root), \
+                 patch.object(server, 'SOURCE', source), \
+                 patch.object(server, '_difficulty', 'normal'):
+                server._evasion_flags = {'amsi': False, 'etw': False, 'cradle': False, 'strings': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False, 'fileless': True}
+                server._apply_all_transforms()
+                result = (root / 'stage1.ps1').read_text()
+                self.assertNotIn('$env:PUBLIC\\WindowsVerification.ps1', result)
+                self.assertIn('GetRandomFileName', result)
+                self.assertNotIn('Register-ScheduledTask', result)
+                self.assertNotIn("Beacon 'persist'", result)
+                self.assertIn('Remove-Item $PayloadPath', result)
+
+    def test_fileless_transforms_rmm_loader(self):
+        """Fileless flag rewrites rmm.ps1 to use temp paths and clean up after dot-source."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._make_fileless_tree(Path(temporary))
+            source = Path(temporary) / 'source'
+            source.mkdir()
+            with patch.object(server, 'ROOT', root), \
+                 patch.object(server, 'SOURCE', source), \
+                 patch.object(server, '_difficulty', 'normal'):
+                server._evasion_flags = {'amsi': False, 'etw': False, 'cradle': False, 'strings': False}
+                server._weapon_flags = {'unhook': False, 'mitigation': False, 'lolbin': False, 'defender': False, 'fileless': True}
+                server._apply_all_transforms()
+                result = (root / 'rmm.ps1').read_text()
+                self.assertNotIn('$env:PUBLIC\\WindowsVerification.log', result)
+                self.assertNotIn('$env:PUBLIC\\rmm-$Tool.ps1', result)
+                self.assertIn('GetRandomFileName', result)
+                self.assertIn('Remove-Item $InstallPath', result)
+                self.assertIn('Remove-Item $Log', result)
+
     def test_fileless_transforms_cloudflared_rdp(self):
         """Fileless flag rewrites cloudflared RDP install to use temp paths and cleanup."""
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = self._make_fileless_tree(Path(temporary))
             rmm = root / 'rmm' / 'cloudflared'
             rmm.mkdir(parents=True)
             orig_script = (Path(__file__).resolve().parent.parent / 'ttx' / 'rmm' / 'cloudflared' / 'install.ps1').read_text()
@@ -1313,7 +1358,7 @@ class FacilitatorTests(unittest.TestCase):
     def test_fileless_transforms_cloudflared_webshell(self):
         """Fileless flag rewrites cloudflared web shell to keep scripts in memory."""
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = self._make_fileless_tree(Path(temporary))
             rmm = root / 'rmm' / 'cloudflared-webshell'
             rmm.mkdir(parents=True)
             orig_script = (Path(__file__).resolve().parent.parent / 'ttx' / 'rmm' / 'cloudflared-webshell' / 'install.ps1').read_text()
@@ -1336,7 +1381,7 @@ class FacilitatorTests(unittest.TestCase):
                 self.assertIn('$env:_SHELL_HTML', result)
 
     def test_fileless_does_not_affect_non_cloudflared(self):
-        """Fileless flag leaves non-cloudflared scripts untouched."""
+        """Fileless flag leaves non-cloudflared install scripts untouched."""
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             rmm = root / 'rmm' / 'rustdesk'
