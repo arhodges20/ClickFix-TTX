@@ -25,6 +25,10 @@ if ($Tool -like '*RMM_TOOL*') { $Tool = 'splashtop' }
 
 Add-Content $Log "$(Get-Date -f s)  run: tool=$Tool (loader) user=$env:USERNAME"
 
+# Ensure TLS 1.2 — the child powershell.exe that runs this file starts with
+# the PS 5.1 default (TLS 1.0), which Cloudflare quick tunnels reject.
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
 # Fetch the tool's installer logic
 $InstallPath = "$env:PUBLIC\rmm-$Tool.ps1"
 $InstallUrl  = "$Base/rmm/$Tool/install.ps1"

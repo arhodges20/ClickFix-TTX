@@ -75,6 +75,12 @@ case "$TOOL" in
       *) fail 'BEACONATOR_ENCODING must be plaintext or base64' ;;
     esac
     ;;
+  cloudflared)
+    ok 'Cloudflared module has no .env settings to configure'
+    ;;
+  cloudflared-webshell)
+    ok 'Cloudflared web shell module has no .env settings to configure'
+    ;;
 esac
 
 if [ "$errors" -gt 0 ]; then

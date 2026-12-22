@@ -59,11 +59,32 @@ def _evasion_level():
 
 
 def _strip_ps1_comments(text):
-    """Remove PowerShell comments (full-line and block) from script text."""
+    """Remove PowerShell comments (full-line and block) from script text.
+
+    Preserves content inside here-strings (@'...'@ and @"..."@) where
+    characters like # are literal data, not comment markers.
+    """
     text = re.sub(r'<#.*?#>', '', text, flags=re.DOTALL)
     lines = []
+    in_here_string = False
+    here_close = None
     for line in text.splitlines():
         stripped = line.strip()
+        if in_here_string:
+            lines.append(line)
+            if stripped == here_close:
+                in_here_string = False
+            continue
+        if stripped.endswith("@'") or stripped == "@'":
+            in_here_string = True
+            here_close = "'@"
+            lines.append(line)
+            continue
+        if stripped.endswith('@"') or stripped == '@"':
+            in_here_string = True
+            here_close = '"@'
+            lines.append(line)
+            continue
         if stripped.startswith('#'):
             continue
         if not stripped:
@@ -1152,6 +1173,13 @@ class Handler(BaseHTTPRequestHandler):
                 return
             ok, message = set_config(data)
             self.send(json.dumps({'ok': ok, 'error': '' if ok else message, 'message': message}).encode(), 'application/json')
+        elif route == '/api/events/clear':
+            try:
+                ACCESS_LOG.write_text('')
+            except OSError as exc:
+                self.send(json.dumps({'ok': False, 'error': str(exc)}).encode(), 'application/json')
+                return
+            self.send(json.dumps({'ok': True}).encode(), 'application/json')
         elif route == '/api/difficulty':
             length = int(self.headers.get('Content-Length', 0))
             body = self.rfile.read(length) if length else b'{}'

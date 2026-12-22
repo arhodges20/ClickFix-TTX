@@ -78,6 +78,31 @@ class FacilitatorTests(unittest.TestCase):
                     httpd.shutdown()
                     httpd.server_close()
 
+    def test_clear_events_truncates_log(self):
+        """POST /api/events/clear empties the access log."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            log = root / 'access.log'
+            log.write_text('1.2.3.4 - [26/Oct/2026:14:33:23 +0000] "GET /beacon?s=stage1-start&h=WIN-LAB1&u=Admin HTTP/1.1" 404 153\n')
+            with patch.object(server, 'ROOT', root), patch.object(server, 'ACCESS_LOG', log):
+                httpd = ThreadingHTTPServer(('127.0.0.1', 0), server.Handler)
+                thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    base = f'http://127.0.0.1:{httpd.server_port}'
+                    with urlopen(base + '/api/events') as response:
+                        self.assertTrue(len(json.load(response)) > 0)
+                    req = Request(base + '/api/events/clear', data=b'',
+                                  method='POST')
+                    with urlopen(req) as response:
+                        data = json.load(response)
+                    self.assertTrue(data['ok'])
+                    with urlopen(base + '/api/events') as response:
+                        self.assertEqual(json.load(response), [])
+                finally:
+                    httpd.shutdown()
+                    httpd.server_close()
+
     def test_served_copy_keeps_source_unchanged(self):
         source = Path(__file__).resolve().parents[1] / 'ttx/rmm'
         original = (source / 'rustdesk/install.ps1').read_bytes()
@@ -264,6 +289,24 @@ class FacilitatorTests(unittest.TestCase):
                     httpd.shutdown()
                     httpd.server_close()
                     server._difficulty = 'normal'
+
+    def test_strip_comments_preserves_here_strings(self):
+        """Comment stripper must not remove # inside here-strings (CSS selectors, colors)."""
+        script = (
+            "# real comment\n"
+            "$html = @'\n"
+            "#output{color:#0c0c0c}\n"
+            "body{background:#333}\n"
+            "'@\n"
+            "# another comment\n"
+            "$x = 1\n"
+        )
+        result = server._strip_ps1_comments(script)
+        self.assertNotIn('# real comment', result)
+        self.assertNotIn('# another comment', result)
+        self.assertIn('#output{color:#0c0c0c}', result)
+        self.assertIn('body{background:#333}', result)
+        self.assertIn("$x = 1", result)
 
     def test_config_api_reads_and_writes_env(self):
         """GET /api/config returns vars; POST /api/config updates env and returns ok."""

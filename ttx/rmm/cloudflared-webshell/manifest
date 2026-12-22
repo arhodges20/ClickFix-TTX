@@ -1,0 +1,6 @@
+# ttx/rmm/cloudflared-webshell/manifest - read by setup.sh and select-rmm.sh
+TOOL_ID=cloudflared-webshell
+DISPLAY_NAME="Cloudflared Web Shell (no creds)"
+PAYLOAD_FILE=cloudflared.exe
+CHECK_PROCESS=cloudflared
+README="Download cloudflared.exe from github.com/cloudflare/cloudflared/releases (latest cloudflared-windows-amd64.exe) and save it as ttx/rmm/cloudflared-webshell/cloudflared.exe"

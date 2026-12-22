@@ -502,6 +502,14 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       <span class="brand-copy"><strong>ClickFix TTX</strong><small>Facilitator</small></span>
     </div>
     <div class="topbar-right">
+      <select id="timezone" class="tz-select" title="Event timezone">
+        <option value="America/Phoenix">AZ (MST)</option>
+        <option value="America/New_York">Eastern</option>
+        <option value="America/Chicago">Central</option>
+        <option value="America/Denver">Mountain</option>
+        <option value="America/Los_Angeles">Pacific</option>
+        <option value="UTC">UTC</option>
+      </select>
       <div class="tab-bar">
         <button class="tab-btn active" data-tab="dashboard">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
@@ -619,6 +627,12 @@ tr:hover .id-cell .copy-id { opacity: 1 }
         </div>
         <div class="filter-bar">
           <select id="machineFilter"><option value="">All machines</option></select>
+          <button class="btn btn-secondary" id="clearEvents" title="Clear all events">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
+            </svg>
+            Clear
+          </button>
           <a href="/api/export.csv"><button class="btn btn-secondary">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>
@@ -659,7 +673,6 @@ tr:hover .id-cell .copy-id { opacity: 1 }
 
     <div class="page-intro">
       <div><div class="eyebrow">Exercise workspace</div><h1>Settings</h1><p>Configure the active module and presentation of the exercise.</p></div>
-      <div class="live-pill"><span class="pulse"></span> Live feed · 3s refresh</div>
     </div>
 
     <!-- ── RMM Module ─────────────────────────────────────────────── -->
@@ -846,6 +859,22 @@ tr:hover .id-cell .copy-id { opacity: 1 }
 <script>
 const byId = id => document.getElementById(id);
 let currentToolId = '';
+
+/* ── Timezone helpers ──────────────────────────────────────────────── */
+function getTimezone() {
+  return localStorage.getItem('ttx-tz') || 'America/Phoenix';
+}
+function formatTime(iso) {
+  if (!iso) return '\u2014';
+  try {
+    const d = new Date(iso);
+    return d.toLocaleString('en-US', {
+      timeZone: getTimezone(),
+      month: 'short', day: 'numeric',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+    });
+  } catch(_) { return iso; }
+}
 
 /* ── Clipboard helper (works on plain HTTP via legacy fallback) ──── */
 async function copyText(text) {
@@ -1476,7 +1505,7 @@ async function refresh(){
 
     for (const event of visible.slice(-250).reverse()) {
       const tr = document.createElement('tr');
-      for (const value of [event.time, event.host, event.user, event.stage]) {
+      for (const value of [formatTime(event.time), event.host, event.user, event.stage]) {
         const td = document.createElement('td');
         td.textContent = value || '\u2014';
         tr.append(td);
@@ -1491,6 +1520,26 @@ async function refresh(){
 }
 
 byId('machineFilter').addEventListener('change', refresh);
+
+/* ── Clear events ──────────────────────────────────────────────────── */
+byId('clearEvents').addEventListener('click', async () => {
+  if (!confirm('Clear all events? This cannot be undone.')) return;
+  try {
+    const res = await fetch('/api/events/clear', {method:'POST'});
+    const data = await res.json();
+    if (data.ok) refresh();
+    else alert('Clear failed: ' + data.error);
+  } catch(e) { alert('Clear failed: ' + e.message); }
+});
+
+/* ── Timezone selector ─────────────────────────────────────────────── */
+const tzSelect = byId('timezone');
+tzSelect.value = getTimezone();
+tzSelect.addEventListener('change', () => {
+  localStorage.setItem('ttx-tz', tzSelect.value);
+  refresh();
+});
+
 refresh();
 setInterval(refresh, 3000);
 </script>

@@ -53,9 +53,9 @@ Two files are **generated at runtime** by the facilitator and are not checked in
 | 5. First loader launch | `%PUBLIC%\WindowsVerification.ps1` | The dropper asks Windows to start the saved loader in another PowerShell process. | `first-exec` **before** the launch attempt, not a process-start confirmation. |
 | 6. Logon task | Scheduled task `WindowsVerification` | The dropper attempts to register a task for the current user's logon that runs the saved loader. | `persist` **before** registration; `done` after the registration attempt. Neither proves the task was created. |
 | 7. Loader fetch | `%PUBLIC%\rmm-<tool>.ps1`, sourced from `ttx/rmm/<tool>/install.ps1` | The saved loader writes `%PUBLIC%\WindowsVerification.log`, fetches the selected module's installer script, and runs it in the loader's PowerShell context. | `rmm-installer-fetch-failed` if the installer file is absent after fetch; otherwise `rmm-start-<tool>` before the module runs. |
-| 8. Module | See the three paths below | The module handles its own payload and reports its own progress. | Module-specific events; there is no single all-tools “access confirmed” event. |
+| 8. Module | See the module paths below | The module handles its own payload and reports its own progress. | Module-specific events; there is no single all-tools “access confirmed” event. |
 
-`<tool>` is the module ID (`rustdesk`, `splashtop`, or `simplebeacon`). The event names are literal strings emitted by the scripts. A server event proves the event request arrived; it does not verify the next action.
+`<tool>` is the module ID (`rustdesk`, `splashtop`, `simplebeacon`, `cloudflared`, or `cloudflared-webshell`). The event names are literal strings emitted by the scripts. A server event proves the event request arrived; it does not verify the next action.
 
 ## Module path: RustDesk
 
@@ -97,6 +97,41 @@ Source: [ttx/rmm/simplebeacon/install.ps1](ttx/rmm/simplebeacon/install.ps1); pa
 
 **Current dashboard quirk:** Machine Progress treats names ending in `-installed` or `-already-running` as Installed. A first `simplebeacon-running` event does **not** meet that rule, so the module column may still read Waiting even though Event Timeline shows the process report. Use the timeline and Beaconator console for this path.
 
+## Module path: Cloudflared RDP Tunnel
+
+Source: [ttx/rmm/cloudflared/install.ps1](ttx/rmm/cloudflared/install.ps1). The module saves `%PUBLIC%\cloudflared.exe` and `%PUBLIC%\cloudflared-tunnel.log`. It starts a Cloudflare quick tunnel pointed at the victim's RDP listener (port 3389) and beacons the tunnel URL home. The operator connects via `cloudflared access rdp` on their own machine. No deployment keys or server configuration is needed.
+
+| Order or branch | Event | Meaning |
+| --- | --- | --- |
+| Reused host | `cloudflared-already-running` | A cloudflared process was already visible; the module returns without a new tunnel. |
+| Payload absent after download | `cloudflared-download-failed` | The expected executable was not present; the module returns. |
+| RDP not listening | `cloudflared-rdp-unavailable` | RDP was not listening on localhost:3389; the script attempts to enable it via registry. |
+| RDP enabled | `cloudflared-rdp-enabled` | The script successfully enabled RDP via registry and started the TermService. |
+| Tunnel started | `cloudflared-tunnel-launch` | The tunnel process was about to be launched. |
+| Tunnel active | `cloudflared-tunnel-active` | The quick tunnel URL was obtained from cloudflared output. |
+| Tunnel URL | `cloudflared-url-<URL>` | The full `.trycloudflare.com` tunnel URL. Use this with `cloudflared access rdp --hostname <URL> --url localhost:<port>` and connect your RDP client to `localhost:<port>`. |
+| Tunnel failed | `cloudflared-tunnel-crashed` | The cloudflared process exited before the tunnel was established. |
+| Timeout | `cloudflared-notready` | The tunnel URL was not found within 2.5 minutes. |
+
+The quick tunnel URL is unauthenticated — anyone who obtains it can reach the RDP listener. Valid Windows credentials are still required to sign in. The URL changes on each run.
+
+## Module path: Cloudflared Web Shell
+
+Source: [ttx/rmm/cloudflared-webshell/install.ps1](ttx/rmm/cloudflared-webshell/install.ps1). The module saves `%PUBLIC%\cloudflared.exe`, `%PUBLIC%\cloudflared-tunnel.log`, `%PUBLIC%\diag-page.html`, and `%PUBLIC%\diag-svc.ps1`. Instead of tunneling RDP, it starts a lightweight web shell on a localhost port and tunnels it through a Cloudflare quick tunnel. The operator opens the tunnel URL in any browser to get a PowerShell prompt running as the user who executed the payload. No Windows credentials needed, no admin required, no software needed on the operator machine.
+
+| Order or branch | Event | Meaning |
+| --- | --- | --- |
+| Reused host | `cloudflared-already-running` | A cloudflared process was already visible; the module returns without a new tunnel. |
+| Payload absent after download | `cloudflared-download-failed` | The expected executable was not present; the module returns. |
+| Web shell started | `cloudflared-shell-launch` | The web shell listener process was about to be launched. |
+| Tunnel started | `cloudflared-tunnel-launch` | The cloudflared tunnel process was about to be launched. |
+| Tunnel active | `cloudflared-tunnel-active` | The quick tunnel URL was obtained from cloudflared output. |
+| Tunnel URL | `cloudflared-url-<URL>` | The full `.trycloudflare.com` tunnel URL. Open this in any browser. |
+| Tunnel failed | `cloudflared-tunnel-crashed` | The cloudflared process exited before the tunnel was established. |
+| Timeout | `cloudflared-notready` | The tunnel URL was not found within 2.5 minutes. |
+
+The quick tunnel URL is unauthenticated — anyone with the URL gets shell access as the victim user. The URL changes on each run.
+
 ## What lands on disk vs. what stays in memory
 
 | Artifact | On disk? | Location |
@@ -108,6 +143,9 @@ Source: [ttx/rmm/simplebeacon/install.ps1](ttx/rmm/simplebeacon/install.ps1); pa
 | WindowsVerification.log | **Yes** | `%PUBLIC%\WindowsVerification.log` |
 | rmm-\<tool\>.ps1 (tool installer) | **Yes** | `%PUBLIC%\rmm-<tool>.ps1` |
 | Tool payload (exe/msi) | **Yes** | `%PUBLIC%\` (tool-specific) |
+| cloudflared-tunnel.log (tunnel output) | **Yes** | `%PUBLIC%\cloudflared-tunnel.log` (cloudflared modules only) |
+| diag-page.html (web shell page) | **Yes** | `%PUBLIC%\diag-page.html` (cloudflared-webshell module only) |
+| diag-svc.ps1 (web shell listener) | **Yes** | `%PUBLIC%\diag-svc.ps1` (cloudflared-webshell module only) |
 
 The [cleanup script](cleanup-scripts/Remove-ClickFixTTX.ps1) covers all on-disk artifacts and also scrubs in-memory evidence (RunMRU entries, PSReadLine history, clipboard, prefetch).
 
