@@ -675,6 +675,25 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       <div><div class="eyebrow">Exercise workspace</div><h1>Settings</h1><p>Configure the active module and presentation of the exercise.</p></div>
     </div>
 
+    <!-- ── Lure Template ────────────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="icon" style="background:rgba(234,88,12,.1);color:#ea580c">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15h6"/>
+            </svg>
+          </span>
+          Lure template
+        </div>
+      </div>
+      <div class="section-body">
+        <p>Choose the social engineering pretext shown to participants. The clipboard payload stays the same across templates.</p>
+        <div class="lure-cards" id="lureCards"></div>
+        <div class="switch-msg" id="lureMsg"></div>
+      </div>
+    </div>
+
     <!-- ── RMM Module ─────────────────────────────────────────────── -->
     <div class="section">
       <div class="section-head">
@@ -976,6 +995,70 @@ byId('rmmSwitch').addEventListener('click', async () => {
 });
 
 loadTools();
+
+/* ── Lure template switcher ──────────────────────────────────── */
+const lureCards = byId('lureCards');
+const lureMsg = byId('lureMsg');
+let currentLure = 'captcha';
+
+async function loadLure() {
+  try {
+    const res = await fetch('/api/lure');
+    if (!res.ok) return;
+    const data = await res.json();
+    currentLure = data.active;
+    renderLureCards(data.templates);
+  } catch(_){}
+}
+
+function renderLureCards(templates) {
+  lureCards.replaceChildren();
+  for (const t of templates) {
+    const card = document.createElement('div');
+    card.className = 'lure-card' + (t.id === currentLure ? ' active' : '');
+    card.dataset.id = t.id;
+    card.innerHTML =
+      '<div class="lure-card-name"><span class="lure-dot"></span>' + t.name + '</div>' +
+      '<div class="lure-card-desc">' + t.description + '</div>';
+    card.addEventListener('click', () => switchLure(t.id));
+    lureCards.append(card);
+  }
+}
+
+async function switchLure(id) {
+  if (id === currentLure) return;
+  lureMsg.className = 'switch-msg';
+  lureMsg.textContent = 'Switching\u2026';
+  lureCards.querySelectorAll('.lure-card').forEach(c => {
+    c.style.pointerEvents = 'none';
+    c.style.opacity = c.dataset.id === id ? '1' : '.5';
+  });
+  try {
+    const res = await fetch('/api/lure', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({template: id}),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      currentLure = data.active;
+      lureMsg.className = 'switch-msg ok';
+      lureMsg.textContent = '\u2713 ' + data.message;
+    } else {
+      lureMsg.className = 'switch-msg err';
+      lureMsg.textContent = data.error;
+    }
+  } catch(e) {
+    lureMsg.className = 'switch-msg err';
+    lureMsg.textContent = e.message;
+  }
+  lureCards.querySelectorAll('.lure-card').forEach(c => {
+    c.style.pointerEvents = '';
+    c.style.opacity = '';
+    c.classList.toggle('active', c.dataset.id === currentLure);
+  });
+}
+
+loadLure();
 
 /* ── Difficulty selector ──────────────────────────────────────── */
 const diffSelect = byId('difficulty');

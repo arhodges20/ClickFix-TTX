@@ -169,6 +169,58 @@ td { color: #d1d9e3 }
 .callout { background: #1a222c; border: 0; border-left: 3px solid #7770a7; color: #b1bdca }
 .footer { color: var(--text-muted); padding: 20px 0 28px }
 
+/* ── Lure template cards ────────────────────────────────────────── */
+.lure-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+.lure-card {
+  background: #1b222c;
+  border: 2px solid #36404f;
+  border-radius: 10px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lure-card:hover { border-color: #566478; background: #1f2a36 }
+.lure-card.active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent-border);
+}
+.lure-card-name {
+  font: 600 13px var(--sans);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lure-card-name .lure-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+  transition: background .15s;
+}
+.lure-card.active .lure-card-name .lure-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.lure-card-desc {
+  font: 400 11.5px var(--sans);
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+@media (max-width: 700px) {
+  .lure-cards { grid-template-columns: 1fr }
+}
+
 #tabSettings .section:first-of-type { margin-top: 20px }
 .config-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start }
 .config-group {
