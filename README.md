@@ -45,6 +45,7 @@ If `.env` already exists, skip the copy command so you keep its settings. Select
 | Splashtop | Save your deployment MSI as `ttx/rmm/splashtop/streamer.msi`. Set `SPLASHTOP_DCODE` in `.env`. |
 | Beaconator | Its PowerShell payload is included. Set `BEACONATOR_SERVER` in `.env`; change the optional port, encoding, or interval only if your server requires it. |
 | Cloudflared | Save `cloudflared.exe` as `ttx/rmm/cloudflared/cloudflared.exe`. No `.env` settings needed. Get it from the [official cloudflared releases](https://github.com/cloudflare/cloudflared/releases) (`cloudflared-windows-amd64.exe`). See the example command below. |
+| Cloudflared Web Shell | Save `cloudflared.exe` as `ttx/rmm/cloudflared-webshell/cloudflared.exe`. No `.env` settings needed. Same binary as the Cloudflared module above. |
 
 **RustDesk example:** download the latest Windows host executable and place it in the expected path:
 
@@ -116,7 +117,9 @@ Watch **Machine progress** and **Event timeline** in the dashboard. `stage1-star
 
 For RustDesk, look for `rustdesk-installed` and `rustdesk-id-<ID>`. `rustdesk-password-set` means RustDesk printed confirmation; `rustdesk-password-unverified` means it returned without confirmation; `rustdesk-password-failed` means the command failed. Check the connection with your client in all cases. The ID is also available in `docker logs ttx-lab`; keep IDs and passwords away from participants.
 
-For Cloudflared, look for `cloudflared-tunnel-active` and `cloudflared-url-<URL>`. The URL is also available in `docker logs ttx-lab`. `cloudflared-rdp-unavailable` means RDP was not listening when the module started; `cloudflared-rdp-enabled` means the script successfully enabled it. The tunnel URL changes on each run.
+For Cloudflared (RDP), look for `cloudflared-tunnel-active` and `cloudflared-url-<URL>`. The URL is also available in `docker logs ttx-lab`. `cloudflared-rdp-unavailable` means RDP was not listening when the module started; `cloudflared-rdp-enabled` means the script successfully enabled it. The tunnel URL changes on each run. Connect from your machine with `cloudflared access rdp --hostname <URL> --url localhost:LOCAL_PORT`, then point your RDP client at `localhost:LOCAL_PORT`. Requires cloudflared on the operator machine and valid Windows credentials.
+
+For Cloudflared Web Shell, look for the same `cloudflared-tunnel-active` and `cloudflared-url-<URL>` events. Open the tunnel URL directly in any browser — no additional software or credentials needed. You get a PowerShell prompt running as the user who executed the payload. Works without admin privileges on the victim.
 
 ### 7. Export and reset
 
@@ -146,7 +149,7 @@ The container generates the served scripts from the selected module and settings
 
 ## Event and module reference
 
-The first-stage event sequence is `stage1-start` → `dropped` → `first-exec` → `persist` → `done`. The loader may emit `rmm-start-<tool>` before or after the last first-stage events because it runs in another process. Later events come from the selected installer. Examples include `rustdesk-installed`, `splashtop-wizard-launch`, `simplebeacon-running`, and `cloudflared-tunnel-active`. `rmm-download-failed`, `rmm-installer-fetch-failed`, and `<tool>-notready` signal setup or execution problems. Events are recorded from requests to `/beacon`; that endpoint intentionally returns 404.
+The first-stage event sequence is `stage1-start` → `dropped` → `first-exec` → `persist` → `done`. The loader may emit `rmm-start-<tool>` before or after the last first-stage events because it runs in another process. Later events come from the selected installer. Examples include `rustdesk-installed`, `splashtop-wizard-launch`, `simplebeacon-running`, and `cloudflared-tunnel-active`. The web shell variant also emits `cloudflared-shell-launch`. `rmm-download-failed`, `rmm-installer-fetch-failed`, and `<tool>-notready` signal setup or execution problems. Events are recorded from requests to `/beacon`; that endpoint intentionally returns 404.
 
 Each folder under `ttx/rmm/` has a `manifest` and `install.ps1`, plus any required payload file. `setup.sh` and preflight discover modules from these folders. See [EXTENDING.md](EXTENDING.md) for the module format, customization, and testing guidance. See [cleanup-scripts/README.md](cleanup-scripts/README.md) for reset details.
 

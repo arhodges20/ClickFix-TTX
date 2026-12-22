@@ -86,7 +86,7 @@ $HasStBusiness = [bool](Get-ItemProperty $ArpKeys | Where-Object { $_.DisplayNam
 # ---- verification (also used by -VerifyOnly) --------------------------------
 # Read-only. Returns one line per surviving artifact. Splashtop Business is ignored.
 function Get-TTXArtifacts {
-  $pat  = 'stage[01]\.ps1|trycloudflare|WindowsVerification|SimpleBeacon|rmm-\w+\.ps1|\\v\.js|\\r\.cmd'
+  $pat  = 'stage[01]\.ps1|trycloudflare|WindowsVerification|SimpleBeacon|rmm-\w+\.ps1|diag-svc\.ps1|\\v\.js|\\r\.cmd'
   $hits = @()
   $hits += Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -match "$pat|rustdesk|cloudflared" } |
            ForEach-Object { "PROCESS  $($_.Name) $($_.CommandLine)" }
@@ -97,7 +97,7 @@ function Get-TTXArtifacts {
            ForEach-Object { "SERVICE  $($_.Name)" }
   $hits += Get-ItemProperty $ArpKeys | Where-Object { $_.DisplayName -match '^(RustDesk|Splashtop Streamer)' } |
            ForEach-Object { "ARP      $($_.DisplayName)" }
-  $hits += Get-ChildItem $Pub -Force | Where-Object { $_.Name -match '^(WindowsVerification\.|rmm-.*\.ps1|rustdesk-host\.exe|streamer\.msi|setup\.msi|SimpleBeacon\.ps1|cloudflared\.exe|cloudflared-tunnel\.log)' } |
+  $hits += Get-ChildItem $Pub -Force | Where-Object { $_.Name -match '^(WindowsVerification\.|rmm-.*\.ps1|rustdesk-host\.exe|streamer\.msi|setup\.msi|SimpleBeacon\.ps1|cloudflared\.exe|cloudflared-tunnel\.log|diag-page\.html|diag-svc\.ps1)' } |
            ForEach-Object { "FILE     $($_.FullName)" }
   $hits += @("$env:ProgramFiles\RustDesk", "$PF86\RustDesk", "$env:ProgramData\RustDesk",
              'C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\RustDesk',
@@ -277,12 +277,16 @@ Hdr 'Beaconator beacon'
 Remove-PathVerified "$Pub\SimpleBeacon.ps1"
 Write-Host '  note: anything the operator RAN through the beacon (files, users, tasks) is not tracked by the repo - review your C2 command history.' -ForegroundColor DarkGray
 
-# ---- 6. Cloudflared RDP tunnel ------------------------------------------------
-Hdr 'Cloudflared RDP tunnel'
+# ---- 6. Cloudflared tunnel (RDP and web shell variants) ----------------------
+Hdr 'Cloudflared tunnel'
 Get-Process -Name cloudflared -ErrorAction SilentlyContinue |
   ForEach-Object { Act "kill cloudflared PID $($_.Id)" { Stop-Process -Id $_.Id -Force } }
+Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'diag-svc\.ps1' } |
+  ForEach-Object { Act "kill web shell PID $($_.ProcessId)" { Stop-Process -Id $_.ProcessId -Force } }
 Remove-PathVerified "$Pub\cloudflared.exe"
 Remove-PathVerified "$Pub\cloudflared-tunnel.log"
+Remove-PathVerified "$Pub\diag-page.html"
+Remove-PathVerified "$Pub\diag-svc.ps1"
 
 # ---- 7. core %PUBLIC% drops --------------------------------------------------
 Hdr 'stage1 / loader drops'

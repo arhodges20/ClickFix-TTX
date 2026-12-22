@@ -35,7 +35,7 @@ powershell -ExecutionPolicy Bypass -File .\Remove-ClickFixTTX.ps1 -VerifyOnly
 | RustDesk | Matching processes and service, installation and data folders, shortcuts, registry entries, and firewall rules. |
 | Splashtop Streamer | Streamer processes and service, MSI registration, installation files, registry entries, and relevant firewall rules. **Splashtop Business is intentionally left alone.** |
 | Beaconator beacon | Matching PowerShell process and `%PUBLIC%\SimpleBeacon.ps1`. |
-| Cloudflared tunnel | Matching process, `%PUBLIC%\cloudflared.exe`, and `%PUBLIC%\cloudflared-tunnel.log`. |
+| Cloudflared tunnel | Matching process, `%PUBLIC%\cloudflared.exe`, `%PUBLIC%\cloudflared-tunnel.log`, and web shell files (`diag-page.html`, `diag-svc.ps1`). |
 | Win+R RunMRU | Matching entries in loaded user hives. |
 | PSReadLine history | Matching lines in user console history files. |
 | Clipboard | Current session clipboard during a regular run. |

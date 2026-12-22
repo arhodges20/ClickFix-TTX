@@ -78,6 +78,9 @@ case "$TOOL" in
   cloudflared)
     ok 'Cloudflared module has no .env settings to configure'
     ;;
+  cloudflared-webshell)
+    ok 'Cloudflared web shell module has no .env settings to configure'
+    ;;
 esac
 
 if [ "$errors" -gt 0 ]; then
