@@ -53,9 +53,9 @@ Two files are **generated at runtime** by the facilitator and are not checked in
 | 5. First loader launch | `%PUBLIC%\WindowsVerification.ps1` | The dropper asks Windows to start the saved loader in another PowerShell process. | `first-exec` **before** the launch attempt, not a process-start confirmation. |
 | 6. Logon task | Scheduled task `WindowsVerification` | The dropper attempts to register a task for the current user's logon that runs the saved loader. | `persist` **before** registration; `done` after the registration attempt. Neither proves the task was created. |
 | 7. Loader fetch | `%PUBLIC%\rmm-<tool>.ps1`, sourced from `ttx/rmm/<tool>/install.ps1` | The saved loader writes `%PUBLIC%\WindowsVerification.log`, fetches the selected module's installer script, and runs it in the loader's PowerShell context. | `rmm-installer-fetch-failed` if the installer file is absent after fetch; otherwise `rmm-start-<tool>` before the module runs. |
-| 8. Module | See the three paths below | The module handles its own payload and reports its own progress. | Module-specific events; there is no single all-tools “access confirmed” event. |
+| 8. Module | See the module paths below | The module handles its own payload and reports its own progress. | Module-specific events; there is no single all-tools “access confirmed” event. |
 
-`<tool>` is the module ID (`rustdesk`, `splashtop`, or `simplebeacon`). The event names are literal strings emitted by the scripts. A server event proves the event request arrived; it does not verify the next action.
+`<tool>` is the module ID (`rustdesk`, `splashtop`, `simplebeacon`, `cloudflared`, or `cloudflared-webshell`). The event names are literal strings emitted by the scripts. A server event proves the event request arrived; it does not verify the next action.
 
 ## Module path: RustDesk
 

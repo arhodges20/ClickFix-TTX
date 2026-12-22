@@ -31,7 +31,7 @@ powershell -ExecutionPolicy Bypass -File .\Remove-ClickFixTTX.ps1 -VerifyOnly
 | Artifact | Scope |
 | --- | --- |
 | Scheduled task | `WindowsVerification` and tasks whose actions point to lab payloads. |
-| `%PUBLIC%` drops | Loader, log, cached `rmm-*.ps1` scripts, RustDesk executable, Splashtop MSI files, and Beaconator script. |
+| `%PUBLIC%` drops | Loader, log, cached `rmm-*.ps1` scripts, RustDesk executable, Splashtop MSI files, Beaconator script, and Cloudflared binary. |
 | RustDesk | Matching processes and service, installation and data folders, shortcuts, registry entries, and firewall rules. |
 | Splashtop Streamer | Streamer processes and service, MSI registration, installation files, registry entries, and relevant firewall rules. **Splashtop Business is intentionally left alone.** |
 | Beaconator beacon | Matching PowerShell process and `%PUBLIC%\SimpleBeacon.ps1`. |
@@ -39,7 +39,7 @@ powershell -ExecutionPolicy Bypass -File .\Remove-ClickFixTTX.ps1 -VerifyOnly
 | Win+R RunMRU | Matching entries in loaded user hives. |
 | PSReadLine history | Matching lines in user console history files. |
 | Clipboard | Current session clipboard during a regular run. |
-| Prefetch | Matching RustDesk and Splashtop prefetch files. |
+| Prefetch | Matching RustDesk, Splashtop, and Cloudflared prefetch files. |
 
 The script also reports repository copies it finds on user desktops or in Downloads and Documents; it does not delete those copies. It cannot account for unrelated commands run through a Beaconator session.
 

@@ -4,7 +4,7 @@
   <img src="mascot.png" alt="ClickFix TTX mascot" width="300">
 </p>
 
-This lab runs a fake CAPTCHA exercise with a facilitator dashboard. A participant follows the page's prompt on a Windows test VM. The lab records each reported stage and runs the tool module selected by the facilitator. The included modules are RustDesk, Splashtop Streamer, and a Beaconator C2 beacon.
+This lab runs a fake CAPTCHA exercise with a facilitator dashboard. A participant follows the page's prompt on a Windows test VM. The lab records each reported stage and runs the tool module selected by the facilitator. The included modules are RustDesk, Splashtop Streamer, a Beaconator C2 beacon, and two Cloudflared tunnel options (RDP tunnel and browser-based web shell).
 
 Facilitators can use the [facilitator overview](FACILITATOR_OVERVIEW.md) as a quick reference for the scenario, event meanings, and dashboard limits.
 
@@ -35,7 +35,7 @@ cp .env.example .env
 bash setup.sh
 ```
 
-If `.env` already exists, skip the copy command so you keep its settings. Select RustDesk, Splashtop, or Beaconator from the menu. This writes `RMM_TOOL` to `.env` and keeps any other values you have set there.
+If `.env` already exists, skip the copy command so you keep its settings. Select a module from the menu. This writes `RMM_TOOL` to `.env` and keeps any other values you have set there.
 
 ### 2. Add its installer and settings
 
@@ -60,11 +60,15 @@ curl -Lo ttx/rmm/rustdesk/rustdesk-host.exe \
 
 Verify the file is in place with `bash preflight.sh`. The download URL follows the naming convention `rustdesk-<version>-x86_64.exe`; check the [releases page](https://github.com/rustdesk/rustdesk/releases) if the naming changes.
 
-**Cloudflared example:** download the latest Windows binary:
+**Cloudflared example:** download the latest Windows binary. Both modules use the same binary; copy or symlink it into whichever module directory you plan to use:
 
 ```sh
 curl -Lo ttx/rmm/cloudflared/cloudflared.exe \
   "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"
+```
+
+```sh
+cp ttx/rmm/cloudflared/cloudflared.exe ttx/rmm/cloudflared-webshell/cloudflared.exe
 ```
 
 Edit `.env` with `nano .env` or another editor. Quote a value if it contains shell characters, for example `RUSTDESK_PASSWORD='your-value-here'`. Keep `.env` and deployment binaries out of Git. `PAYLOAD MISSING` in the setup menu means the expected installer file is not yet in place.
