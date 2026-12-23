@@ -13,6 +13,7 @@ COPY nginx.conf /etc/nginx/nginx.conf
 COPY ttx /var/www/html/ttx
 RUN chmod +x /var/www/html/ttx/set-url.sh /var/www/html/ttx/select-rmm.sh
 
+COPY ttx/rmm /opt/ttx/rmm
 COPY facilitator /opt/ttx/facilitator
 COPY LICENSE /opt/ttx/LICENSE
 
