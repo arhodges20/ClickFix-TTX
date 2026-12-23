@@ -742,6 +742,141 @@ tr:hover .id-cell .copy-id { opacity: 1 }
     </div>
 
     <div class="exercise-options">
+
+    <!-- ── Delivery Method ────────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="icon" style="background:rgba(59,130,246,.1);color:#3b82f6">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"/><path d="M12 5l7 7-7 7"/>
+            </svg>
+          </span>
+          Delivery method
+        </div>
+      </div>
+      <div class="section-body">
+        <p>How the clipboard command reaches the victim's system. Only one can be active at a time.</p>
+        <div class="evasion-grid">
+          <label class="evasion-toggle-row">
+            <input type="radio" name="delivery" value="clickfix" id="delClickfix" checked>
+            <div>
+              <div class="setting-label">ClickFix (Win+R)</div>
+              <div class="setting-desc">Classic Run dialog paste. Victim opens Win+R and pastes a PowerShell one-liner. Subject to the 259-character limit</div>
+            </div>
+          </label>
+          <label class="evasion-toggle-row">
+            <input type="radio" name="delivery" value="termfix" id="delTermfix">
+            <div>
+              <div class="setting-label">TermFix (Win+X &rarr; Terminal)</div>
+              <div class="setting-desc">Victim opens Windows Terminal via Win+X. Uses base64-encoded command to bypass Defender's ClickFix.ABA detection. Locks out AMSI/ETW (reflection patches trigger PsAttack.B)</div>
+            </div>
+          </label>
+          <label class="evasion-toggle-row">
+            <input type="radio" name="delivery" value="lolbin" id="delLolbin">
+            <div>
+              <div class="setting-label">LOLBin (mshta)</div>
+              <div class="setting-desc">Serves stage1 as an HTA file. The clipboard command becomes mshta &lt;url&gt;, moving initial execution off powershell.exe entirely</div>
+            </div>
+          </label>
+        </div>
+        <div class="evasion-status" id="deliveryStatus"></div>
+      </div>
+    </div>
+
+    <!-- ── Staging ────────────────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="icon" style="background:rgba(234,88,12,.1);color:#ea580c">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
+            </svg>
+          </span>
+          Staging
+        </div>
+      </div>
+      <div class="section-body">
+        <p>How the payload gets fetched after the clipboard command runs.</p>
+        <div class="evasion-grid">
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="stCradle">
+            <div>
+              <div class="setting-label">Cradle obfuscation</div>
+              <div class="setting-desc">Breaks IEX / Net.WebClient / DownloadString patterns in the download cradle to evade static regex rules</div>
+            </div>
+          </label>
+        </div>
+        <div class="evasion-status" id="stagingStatus"></div>
+      </div>
+    </div>
+
+    <!-- ── Payload Techniques ─────────────────────────────────────── -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">
+          <span class="icon" style="background:rgba(239,68,68,.1);color:#ef4444">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </span>
+          Payload techniques
+        </div>
+        <div class="evasion-presets">
+          <button class="btn btn-secondary btn-sm" data-payload-preset="off">All off</button>
+        </div>
+      </div>
+      <div class="section-body">
+        <p>Techniques applied to the served .ps1 scripts on the endpoint.</p>
+        <div class="evasion-grid">
+          <label class="evasion-toggle-row" data-lockable="amsi">
+            <input type="checkbox" id="plAmsi">
+            <div>
+              <div class="setting-label">AMSI bypass <span class="lock-badge">Locked &mdash; TermFix</span></div>
+              <div class="setting-desc">Patches AmsiScanBuffer before execution to prevent runtime scanning</div>
+            </div>
+          </label>
+          <label class="evasion-toggle-row" data-lockable="etw">
+            <input type="checkbox" id="plEtw">
+            <div>
+              <div class="setting-label">ETW patch <span class="lock-badge">Locked &mdash; TermFix</span></div>
+              <div class="setting-desc">Disables Event Tracing for Windows to evade log-based detections. Adds random jitter delay</div>
+            </div>
+          </label>
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="plStrings">
+            <div>
+              <div class="setting-label">String splitting</div>
+              <div class="setting-desc">Splits well-known cmdlet names with PowerShell's format operator in served .ps1 scripts</div>
+            </div>
+          </label>
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="plUnhook">
+            <div>
+              <div class="setting-label">ntdll unhooking</div>
+              <div class="setting-desc">Restores the pristine ntdll.dll .text section from disk before execution, stripping EDR user-mode inline hooks</div>
+            </div>
+          </label>
+          <label class="evasion-toggle-row">
+            <input type="checkbox" id="plMitigation">
+            <div>
+              <div class="setting-label">DLL mitigation policy</div>
+              <div class="setting-desc">Launches PowerShell stages with PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY blocking non-Microsoft DLLs, preventing EDR sensor injection</div>
+            </div>
+          </label>
+          <label class="evasion-toggle-row" data-lockable="fileless">
+            <input type="checkbox" id="plFileless">
+            <div>
+              <div class="setting-label">Fileless cloudflared <span class="lock-badge">Locked &mdash; requires cloudflared module</span></div>
+              <div class="setting-desc">Downloads cloudflared to a random temp path and deletes it after launch. Web shell variant keeps HTML and listener entirely in memory</div>
+            </div>
+          </label>
+        </div>
+        <div class="evasion-status" id="payloadStatus"></div>
+      </div>
+    </div>
+
     <!-- ── Script Difficulty ───────────────────────────────────────── -->
     <div class="section">
       <div class="section-head" style="border-bottom:none">
@@ -767,115 +902,7 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       </div>
     </div>
 
-    <!-- ── Evasion Techniques ──────────────────────────────────────── -->
-    <div class="section">
-      <div class="section-head">
-        <div class="section-title">
-          <span class="icon" style="background:rgba(239,68,68,.1);color:#ef4444">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            </svg>
-          </span>
-          Evasion techniques
-        </div>
-        <div class="evasion-presets">
-          <button class="btn btn-secondary btn-sm" data-preset="off">All off</button>
-          <button class="btn btn-secondary btn-sm" data-preset="standard">Standard</button>
-          <button class="btn btn-secondary btn-sm" data-preset="full">Full</button>
-        </div>
-      </div>
-      <div class="section-body">
-        <div class="evasion-grid">
-          <label class="evasion-toggle-row" data-lockable="amsi">
-            <input type="checkbox" id="evAmsi">
-            <div>
-              <div class="setting-label">AMSI bypass <span class="lock-badge">Locked — Defender</span></div>
-              <div class="setting-desc">Patches AmsiScanBuffer before execution to prevent runtime scanning</div>
-            </div>
-          </label>
-          <label class="evasion-toggle-row" data-lockable="etw">
-            <input type="checkbox" id="evEtw">
-            <div>
-              <div class="setting-label">ETW patch <span class="lock-badge">Locked — Defender</span></div>
-              <div class="setting-desc">Disables Event Tracing for Windows to evade log-based detections. Adds random jitter delay</div>
-            </div>
-          </label>
-          <label class="evasion-toggle-row">
-            <input type="checkbox" id="evCradle">
-            <div>
-              <div class="setting-label">Cradle obfuscation</div>
-              <div class="setting-desc">Breaks IEX / Net.WebClient / DownloadString patterns in the clipboard command to evade static regex rules</div>
-            </div>
-          </label>
-          <label class="evasion-toggle-row">
-            <input type="checkbox" id="evStrings">
-            <div>
-              <div class="setting-label">String splitting</div>
-              <div class="setting-desc">Splits well-known cmdlet names with PowerShell's format operator in served .ps1 scripts</div>
-            </div>
-          </label>
-        </div>
-        <div class="evasion-status" id="evasionStatus"></div>
-      </div>
-    </div>
     </div><!-- /exercise-options -->
-
-    <!-- ── Weaponization Techniques ───────────────────────────────── -->
-    <div class="section" style="margin-top:16px">
-      <div class="section-head">
-        <div class="section-title">
-          <span class="icon" style="background:rgba(168,85,247,.1);color:#a855f7">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/>
-            </svg>
-          </span>
-          Weaponization techniques
-        </div>
-        <div class="evasion-presets">
-          <button class="btn btn-secondary btn-sm" data-weapon-preset="off">All off</button>
-        </div>
-      </div>
-      <div class="section-body">
-        <div class="evasion-grid">
-          <label class="evasion-toggle-row">
-            <input type="checkbox" id="wpUnhook">
-            <div>
-              <div class="setting-label">ntdll unhooking</div>
-              <div class="setting-desc">Restores the pristine ntdll.dll .text section from disk before execution, stripping EDR user-mode inline hooks</div>
-            </div>
-          </label>
-          <label class="evasion-toggle-row">
-            <input type="checkbox" id="wpMitigation">
-            <div>
-              <div class="setting-label">DLL mitigation policy</div>
-              <div class="setting-desc">Launches PowerShell stages with PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY blocking non-Microsoft DLLs, preventing EDR sensor injection</div>
-            </div>
-          </label>
-          <label class="evasion-toggle-row" data-lockable="lolbin">
-            <input type="checkbox" id="wpLolbin">
-            <div>
-              <div class="setting-label">LOLBin cradle (mshta) <span class="lock-badge">Locked — Defender</span></div>
-              <div class="setting-desc">Serves stage1 as an HTA; the clipboard command becomes mshta, moving initial execution off powershell.exe</div>
-            </div>
-          </label>
-          <label class="evasion-toggle-row">
-            <input type="checkbox" id="wpDefender">
-            <div>
-              <div class="setting-label">Defender evasion</div>
-              <div class="setting-desc">Uses TermFix (Win+X → Terminal) to bypass Defender's ClickFix.ABA detection. Locks AMSI bypass, ETW patch, and LOLBin (reflection patches trigger PsAttack.B)</div>
-            </div>
-          </label>
-          <label class="evasion-toggle-row" data-lockable="fileless">
-            <input type="checkbox" id="wpFileless">
-            <div>
-              <div class="setting-label">Fileless cloudflared <span class="lock-badge">Locked — requires cloudflared module</span></div>
-              <div class="setting-desc">Downloads cloudflared to a random temp path and deletes it after launch. Web shell variant keeps HTML and listener entirely in memory. No artifacts survive a reboot</div>
-            </div>
-          </label>
-        </div>
-        <div class="evasion-status" id="weaponStatus"></div>
-      </div>
-    </div>
 
   </div><!-- /tabSettings -->
 

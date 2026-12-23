@@ -102,7 +102,7 @@ byId('rmmSwitch').addEventListener('click', async () => {
       msg.className = 'switch-msg ok';
       msg.textContent = '\u2713 ' + data.message;
       currentToolId = toolId;
-      updateDefenderLocks();
+      updateTermfixLocks();
       refresh();
       loadCredentials();
       loadConfig();
@@ -217,35 +217,10 @@ diffSelect.addEventListener('change', async () => {
 
 loadDifficulty();
 
-/* ── Evasion technique toggles ──────────────────────────────── */
-const evCheckboxes = {
-  amsi: byId('evAmsi'),
-  etw: byId('evEtw'),
-  cradle: byId('evCradle'),
-  strings: byId('evStrings'),
-};
-const evasionStatus = byId('evasionStatus');
-let currentFlags = {amsi:false, etw:false, cradle:false, strings:false};
-
-const EVASION_PRESETS = {
-  off:       {amsi:false, etw:false, cradle:false, strings:false},
-  standard:  {amsi:true,  etw:false, cradle:false, strings:false},
-  full:      {amsi:true,  etw:true,  cradle:true,  strings:true},
-};
-
-function syncCheckboxes(flags) {
-  for (const [k, cb] of Object.entries(evCheckboxes)) cb.checked = flags[k];
-  currentFlags = {...flags};
-  updatePresetButtons();
-}
-
-function updatePresetButtons() {
-  document.querySelectorAll('[data-preset]').forEach(btn => {
-    const preset = EVASION_PRESETS[btn.dataset.preset];
-    const match = Object.keys(preset).every(k => preset[k] === currentFlags[k]);
-    btn.classList.toggle('active', match);
-  });
-}
+/* ── Delivery method selector ───────────────────────────────── */
+const deliveryRadios = document.querySelectorAll('input[name="delivery"]');
+const deliveryStatus = byId('deliveryStatus');
+let currentDelivery = 'clickfix';
 
 function showLaunchStatus(element, launch, successText) {
   if (!launch) {
@@ -257,85 +232,131 @@ function showLaunchStatus(element, launch, successText) {
   element.textContent = (launch.within_budget ? '\u2713 ' + successText + ' \u00b7 ' : '\u26a0 ') + launch.message;
 }
 
-async function sendEvasionFlags(flags) {
-  evasionStatus.className = 'evasion-status';
-  evasionStatus.textContent = 'Applying\u2026';
+async function sendDelivery(method) {
+  deliveryStatus.className = 'evasion-status';
+  deliveryStatus.textContent = 'Applying\u2026';
   try {
-    const res = await fetch('/api/evasion', {
+    const res = await fetch('/api/delivery', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({method}),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      currentDelivery = data.method;
+      deliveryRadios.forEach(r => r.checked = r.value === currentDelivery);
+      showLaunchStatus(deliveryStatus, data.launch, currentDelivery);
+      if (data.flags) syncPayloadCheckboxes(data.flags);
+      updateTermfixLocks();
+    } else {
+      deliveryStatus.className = 'evasion-status err';
+      deliveryStatus.textContent = data.error;
+    }
+  } catch(e) {
+    deliveryStatus.className = 'evasion-status err';
+    deliveryStatus.textContent = e.message;
+  }
+}
+
+async function loadDelivery() {
+  try {
+    const res = await fetch('/api/delivery');
+    if (!res.ok) return;
+    const data = await res.json();
+    currentDelivery = data.method;
+    deliveryRadios.forEach(r => r.checked = r.value === currentDelivery);
+    showLaunchStatus(deliveryStatus, data.launch, currentDelivery);
+    updateTermfixLocks();
+  } catch(_){}
+}
+
+deliveryRadios.forEach(radio => {
+  radio.addEventListener('change', () => {
+    if (radio.checked) sendDelivery(radio.value);
+  });
+});
+
+loadDelivery();
+
+/* ── Staging toggles ────────────────────────────────────────── */
+const stCheckboxes = {
+  cradle: byId('stCradle'),
+};
+const stagingStatus = byId('stagingStatus');
+let currentStagingFlags = {cradle:false};
+
+function syncStagingCheckboxes(flags) {
+  for (const [k, cb] of Object.entries(stCheckboxes)) cb.checked = flags[k];
+  currentStagingFlags = {...flags};
+}
+
+async function sendStagingFlags(flags) {
+  stagingStatus.className = 'evasion-status';
+  stagingStatus.textContent = 'Applying\u2026';
+  try {
+    const res = await fetch('/api/staging', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({flags}),
     });
     const data = await res.json();
     if (data.ok) {
-      syncCheckboxes(data.flags);
-      showLaunchStatus(evasionStatus, data.launch, data.level);
+      syncStagingCheckboxes(data.flags);
+      showLaunchStatus(stagingStatus, data.launch, 'Applied');
     } else {
-      evasionStatus.className = 'evasion-status err';
-      evasionStatus.textContent = data.error;
+      stagingStatus.className = 'evasion-status err';
+      stagingStatus.textContent = data.error;
     }
   } catch(e) {
-    evasionStatus.className = 'evasion-status err';
-    evasionStatus.textContent = e.message;
+    stagingStatus.className = 'evasion-status err';
+    stagingStatus.textContent = e.message;
   }
 }
 
-async function loadEvasion() {
+async function loadStaging() {
   try {
-    const res = await fetch('/api/evasion');
+    const res = await fetch('/api/staging');
     if (!res.ok) return;
     const data = await res.json();
-    syncCheckboxes(data.flags);
-    showLaunchStatus(evasionStatus, data.launch, data.level);
-    updateDefenderLocks();
+    syncStagingCheckboxes(data.flags);
+    showLaunchStatus(stagingStatus, data.launch, 'Current configuration');
   } catch(_){}
 }
 
-for (const [key, cb] of Object.entries(evCheckboxes)) {
+for (const [key, cb] of Object.entries(stCheckboxes)) {
   cb.addEventListener('change', () => {
     const flags = {};
-    for (const [k, c] of Object.entries(evCheckboxes)) flags[k] = c.checked;
-    sendEvasionFlags(flags);
+    for (const [k, c] of Object.entries(stCheckboxes)) flags[k] = c.checked;
+    sendStagingFlags(flags);
   });
 }
 
-document.querySelectorAll('[data-preset]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const preset = EVASION_PRESETS[btn.dataset.preset];
-    if (preset) sendEvasionFlags({...preset});
-  });
-});
+loadStaging();
 
-loadEvasion();
-
-/* ── Weaponization technique toggles ─────────────────────────── */
-const wpCheckboxes = {
-  unhook: byId('wpUnhook'),
-  mitigation: byId('wpMitigation'),
-  lolbin: byId('wpLolbin'),
-  defender: byId('wpDefender'),
-  fileless: byId('wpFileless'),
+/* ── Payload technique toggles ──────────────────────────────── */
+const plCheckboxes = {
+  amsi: byId('plAmsi'),
+  etw: byId('plEtw'),
+  strings: byId('plStrings'),
+  unhook: byId('plUnhook'),
+  mitigation: byId('plMitigation'),
+  fileless: byId('plFileless'),
 };
-const weaponStatus = byId('weaponStatus');
-let currentWeaponFlags = {unhook:false, mitigation:false, lolbin:false, defender:false, fileless:false};
+const payloadStatus = byId('payloadStatus');
+let currentPayloadFlags = {amsi:false, etw:false, strings:false, unhook:false, mitigation:false, fileless:false};
 
-const WEAPON_PRESETS = {
-  off: {unhook:false, mitigation:false, lolbin:false, defender:false, fileless:false},
-};
-
-function syncWeaponCheckboxes(flags) {
-  for (const [k, cb] of Object.entries(wpCheckboxes)) cb.checked = flags[k];
-  currentWeaponFlags = {...flags};
-  updateWeaponPresetButtons();
-  updateDefenderLocks();
+function syncPayloadCheckboxes(flags) {
+  for (const [k, cb] of Object.entries(plCheckboxes)) cb.checked = flags[k];
+  currentPayloadFlags = {...flags};
+  updatePayloadPresetButtons();
+  updateTermfixLocks();
 }
 
-function updateDefenderLocks() {
-  const defLocked = currentWeaponFlags.defender;
+function updateTermfixLocks() {
+  const termLocked = currentDelivery === 'termfix';
   const isCloudflared = currentToolId.startsWith('cloudflared');
   document.querySelectorAll('[data-lockable]').forEach(row => {
     const key = row.dataset.lockable;
     const isLocked =
-      (defLocked && (key === 'amsi' || key === 'etw' || key === 'lolbin')) ||
+      (termLocked && (key === 'amsi' || key === 'etw')) ||
       (key === 'fileless' && !isCloudflared);
     row.classList.toggle('locked', isLocked);
     const cb = row.querySelector('input[type=checkbox]');
@@ -343,63 +364,66 @@ function updateDefenderLocks() {
   });
 }
 
-function updateWeaponPresetButtons() {
-  document.querySelectorAll('[data-weapon-preset]').forEach(btn => {
-    const preset = WEAPON_PRESETS[btn.dataset.weaponPreset];
-    const match = Object.keys(preset).every(k => preset[k] === currentWeaponFlags[k]);
-    btn.classList.toggle('active', match);
+function updatePayloadPresetButtons() {
+  document.querySelectorAll('[data-payload-preset]').forEach(btn => {
+    const preset = btn.dataset.payloadPreset;
+    if (preset === 'off') {
+      const allOff = Object.values(currentPayloadFlags).every(v => !v);
+      btn.classList.toggle('active', allOff);
+    }
   });
 }
 
-async function sendWeaponFlags(flags) {
-  weaponStatus.className = 'evasion-status';
-  weaponStatus.textContent = 'Applying\u2026';
+async function sendPayloadFlags(flags) {
+  payloadStatus.className = 'evasion-status';
+  payloadStatus.textContent = 'Applying\u2026';
   try {
-    const res = await fetch('/api/weaponization', {
+    const res = await fetch('/api/payload', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({flags}),
     });
     const data = await res.json();
     if (data.ok) {
-      syncWeaponCheckboxes(data.flags);
-      showLaunchStatus(weaponStatus, data.launch, 'Applied');
-      loadEvasion();
+      syncPayloadCheckboxes(data.flags);
+      showLaunchStatus(payloadStatus, null, 'Applied');
     } else {
-      weaponStatus.className = 'evasion-status err';
-      weaponStatus.textContent = data.error;
+      payloadStatus.className = 'evasion-status err';
+      payloadStatus.textContent = data.error;
     }
   } catch(e) {
-    weaponStatus.className = 'evasion-status err';
-    weaponStatus.textContent = e.message;
+    payloadStatus.className = 'evasion-status err';
+    payloadStatus.textContent = e.message;
   }
 }
 
-async function loadWeapon() {
+async function loadPayload() {
   try {
-    const res = await fetch('/api/weaponization');
+    const res = await fetch('/api/payload');
     if (!res.ok) return;
     const data = await res.json();
-    syncWeaponCheckboxes(data.flags);
-    showLaunchStatus(weaponStatus, data.launch, 'Current configuration');
+    syncPayloadCheckboxes(data.flags);
   } catch(_){}
 }
 
-for (const [key, cb] of Object.entries(wpCheckboxes)) {
+for (const [key, cb] of Object.entries(plCheckboxes)) {
   cb.addEventListener('change', () => {
     const flags = {};
-    for (const [k, c] of Object.entries(wpCheckboxes)) flags[k] = c.checked;
-    sendWeaponFlags(flags);
+    for (const [k, c] of Object.entries(plCheckboxes)) flags[k] = c.checked;
+    sendPayloadFlags(flags);
   });
 }
 
-document.querySelectorAll('[data-weapon-preset]').forEach(btn => {
+document.querySelectorAll('[data-payload-preset]').forEach(btn => {
   btn.addEventListener('click', () => {
-    const preset = WEAPON_PRESETS[btn.dataset.weaponPreset];
-    if (preset) sendWeaponFlags({...preset});
+    if (btn.dataset.payloadPreset === 'off') {
+      const flags = {};
+      for (const k of Object.keys(plCheckboxes)) flags[k] = false;
+      sendPayloadFlags(flags);
+    }
   });
 });
 
-loadWeapon();
+loadPayload();
 
 /* ── URL copy button ─────────────────────────────────────────── */
 byId('urlCopy').addEventListener('click', async () => {
@@ -581,7 +605,7 @@ async function refresh(){
     byId('tool').textContent = status.tool;
     currentToolId = status.tool_id;
     byId('rmmSelect').value = currentToolId;
-    updateDefenderLocks();
+    updateTermfixLocks();
     byId('payload').textContent = status.payload_ready ? 'Present' : 'Missing';
     byId('url').textContent = status.url || 'Starting\u2026';
 

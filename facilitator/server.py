@@ -170,7 +170,7 @@ def set_config(changes):
                     check=True, capture_output=True, text=True,
                 )
             transforms._clear_orig_files()
-            if state._difficulty != 'normal' or any(state._evasion_flags.values()) or any(state._weapon_flags.values()):
+            if state._difficulty != 'normal' or any(state._payload_flags.values()) or any(state._staging_flags.values()) or state._delivery_method != 'clickfix':
                 transforms._apply_all_transforms()
             return True, 'Configuration updated and scripts rebaked'
         except subprocess.CalledProcessError as exc:
@@ -205,7 +205,7 @@ def switch_tool(new_tool_id):
                     check=True, capture_output=True, text=True,
                 )
             transforms._clear_orig_files()
-            if state._difficulty != 'normal' or any(state._evasion_flags.values()) or any(state._weapon_flags.values()):
+            if state._difficulty != 'normal' or any(state._payload_flags.values()) or any(state._staging_flags.values()) or state._delivery_method != 'clickfix':
                 transforms._apply_all_transforms()
             return True, f'Switched to {new_tool_id}'
         except subprocess.CalledProcessError as exc:
@@ -277,17 +277,21 @@ class Handler(BaseHTTPRequestHandler):
     def _get_difficulty(self):
         self._json_ok({'mode': state._difficulty})
 
-    def _get_evasion(self):
+    def _get_delivery(self):
         self._json_ok({
-            'level': state._evasion_level(),
-            'flags': dict(state._evasion_flags),
+            'method': state._delivery_method,
             'launch': transforms._current_launch_diagnostics(),
         })
 
-    def _get_weaponization(self):
+    def _get_staging(self):
         self._json_ok({
-            'flags': dict(state._weapon_flags),
+            'flags': dict(state._staging_flags),
             'launch': transforms._current_launch_diagnostics(),
+        })
+
+    def _get_payload(self):
+        self._json_ok({
+            'flags': dict(state._payload_flags),
         })
 
     def _get_lure(self):
@@ -325,8 +329,9 @@ class Handler(BaseHTTPRequestHandler):
         '/api/tools': '_get_tools',
         '/api/credentials': '_get_credentials',
         '/api/difficulty': '_get_difficulty',
-        '/api/evasion': '_get_evasion',
-        '/api/weaponization': '_get_weaponization',
+        '/api/delivery': '_get_delivery',
+        '/api/staging': '_get_staging',
+        '/api/payload': '_get_payload',
         '/api/lure': '_get_lure',
         '/api/config': '_get_config',
         '/api/export.csv': '_get_export_csv',
@@ -391,45 +396,25 @@ class Handler(BaseHTTPRequestHandler):
             transforms._apply_all_transforms()
         self._json_ok({'ok': True, 'mode': state._difficulty})
 
-    def _post_evasion(self):
+    def _post_delivery(self):
         try:
             data = self._read_json_body()
         except (json.JSONDecodeError, ValueError):
             return self._json_error('Invalid JSON')
-        if 'flags' in data:
-            flags = data['flags']
-            if not isinstance(flags, dict):
-                return self._json_error('flags must be an object')
-            bad = set(flags) - set(state._evasion_flags)
-            if bad:
-                return self._json_error(f'Unknown flags: {", ".join(sorted(bad))}')
-            new_flags = dict(state._evasion_flags)
-            for k, v in flags.items():
-                new_flags[k] = bool(v)
-            if new_flags != state._evasion_flags:
-                state._evasion_flags = new_flags
-                transforms._apply_all_transforms()
-        elif 'level' in data:
-            level = data['level']
-            presets = {
-                'off': {'amsi': False, 'etw': False, 'cradle': False, 'strings': False},
-                'standard': {'amsi': True, 'etw': False, 'cradle': False, 'strings': False},
-                'full': {'amsi': True, 'etw': True, 'cradle': True, 'strings': True},
-            }
-            if level not in presets:
-                return self._json_error(f'Unknown level "{level}"')
-            new_flags = presets[level]
-            if new_flags != state._evasion_flags:
-                state._evasion_flags = new_flags
-                transforms._apply_all_transforms()
+        method = data.get('method', '').strip()
+        if method not in ('clickfix', 'termfix', 'lolbin'):
+            return self._json_error(f'Unknown delivery method "{method}". Use clickfix, termfix, or lolbin')
+        if method != state._delivery_method:
+            state._delivery_method = method
+            transforms._apply_all_transforms()
         self._json_ok({
             'ok': True,
-            'level': state._evasion_level(),
-            'flags': dict(state._evasion_flags),
+            'method': state._delivery_method,
+            'flags': dict(state._payload_flags),
             'launch': transforms._current_launch_diagnostics(),
         })
 
-    def _post_weaponization(self):
+    def _post_staging(self):
         try:
             data = self._read_json_body()
         except (json.JSONDecodeError, ValueError):
@@ -437,19 +422,41 @@ class Handler(BaseHTTPRequestHandler):
         if 'flags' not in data or not isinstance(data['flags'], dict):
             return self._json_error('flags must be an object')
         flags = data['flags']
-        bad = set(flags) - set(state._weapon_flags)
+        bad = set(flags) - set(state._staging_flags)
         if bad:
             return self._json_error(f'Unknown flags: {", ".join(sorted(bad))}')
-        new_flags = dict(state._weapon_flags)
+        new_flags = dict(state._staging_flags)
         for k, v in flags.items():
             new_flags[k] = bool(v)
-        if new_flags != state._weapon_flags:
-            state._weapon_flags = new_flags
+        if new_flags != state._staging_flags:
+            state._staging_flags = new_flags
             transforms._apply_all_transforms()
         self._json_ok({
             'ok': True,
-            'flags': dict(state._weapon_flags),
+            'flags': dict(state._staging_flags),
             'launch': transforms._current_launch_diagnostics(),
+        })
+
+    def _post_payload(self):
+        try:
+            data = self._read_json_body()
+        except (json.JSONDecodeError, ValueError):
+            return self._json_error('Invalid JSON')
+        if 'flags' not in data or not isinstance(data['flags'], dict):
+            return self._json_error('flags must be an object')
+        flags = data['flags']
+        bad = set(flags) - set(state._payload_flags)
+        if bad:
+            return self._json_error(f'Unknown flags: {", ".join(sorted(bad))}')
+        new_flags = dict(state._payload_flags)
+        for k, v in flags.items():
+            new_flags[k] = bool(v)
+        if new_flags != state._payload_flags:
+            state._payload_flags = new_flags
+            transforms._apply_all_transforms()
+        self._json_ok({
+            'ok': True,
+            'flags': dict(state._payload_flags),
         })
 
     _POST_ROUTES = {
@@ -458,8 +465,9 @@ class Handler(BaseHTTPRequestHandler):
         '/api/lure': '_post_lure',
         '/api/events/clear': '_post_events_clear',
         '/api/difficulty': '_post_difficulty',
-        '/api/evasion': '_post_evasion',
-        '/api/weaponization': '_post_weaponization',
+        '/api/delivery': '_post_delivery',
+        '/api/staging': '_post_staging',
+        '/api/payload': '_post_payload',
     }
 
     # ── Dispatch ─────────────────────────────────────────────────────

@@ -39,18 +39,18 @@ _switch_lock = threading.Lock()
 
 _difficulty = 'normal'
 
-_evasion_flags = {
-    'amsi': False,
-    'etw': False,
+_delivery_method = 'clickfix'
+
+_staging_flags = {
     'cradle': False,
-    'strings': False,
 }
 
-_weapon_flags = {
+_payload_flags = {
+    'amsi': False,
+    'etw': False,
+    'strings': False,
     'unhook': False,
     'mitigation': False,
-    'lolbin': False,
-    'defender': False,
     'fileless': False,
 }
 
@@ -66,12 +66,3 @@ _CONFIG_VARS = [
 ]
 
 
-def _evasion_level():
-    f = _evasion_flags
-    if not any(f.values()):
-        return 'off'
-    if f['amsi'] and f['etw'] and f['cradle'] and f['strings']:
-        return 'full'
-    if f['amsi'] and not f['etw'] and not f['cradle'] and not f['strings']:
-        return 'standard'
-    return 'custom'
