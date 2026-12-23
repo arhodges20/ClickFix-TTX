@@ -22,7 +22,7 @@ Use only systems and participants authorized for the exercise. Plan to restore t
 Run these commands on the Docker host from a checkout of the version you want to test. Replace `YOUR_BRANCH_OR_TAG` with the branch or tag you want to run:
 
 ```sh
-git clone --branch YOUR_BRANCH_OR_TAG --single-branch https://github.com/arhodges20/ClickFix-TTX.git
+git clone --branch YOUR_BRANCH_OR_TAG --single-branch https://github.com/Zetet1c/ClickFix-TTX.git
 cd ClickFix-TTX
 ```
 
@@ -96,10 +96,11 @@ From any VM on the lab network, open `http://DOCKER_HOST_IP:3000` in a browser, 
 
 The dashboard has no login or HTTPS, so keep port 3000 limited to your controlled lab network. The participant URL is a separate Cloudflare quick tunnel; it does not expose the dashboard.
 
-The **Settings** tab exposes four groups of toggles that change the served scripts at runtime without editing files or rebuilding the container:
+The **Settings** tab exposes five groups of options that change the served scripts and lure page at runtime without editing files or rebuilding the container:
 
 | Group | Toggles | Effect |
 | --- | --- | --- |
+| **Lure template** | Captcha / Windows Update / MFA | Changes the participant-facing social engineering page. Captcha shows a fake video streaming site with a human-verification popup (default). Windows Update shows a fake Windows Update screen requiring manual verification. MFA shows a fake Microsoft sign-in page with an identity verification prompt. |
 | **Delivery method** | ClickFix / TermFix / LOLBin | ClickFix uses the Windows Run dialog (Win+R). TermFix switches to Windows Terminal (Win+X → Terminal) with `-EncodedCommand` to bypass Defender's ClickFix.ABA behavioral detection; it automatically locks AMSI and ETW (reflection-based patches trigger PsAttack.B inside `-EncodedCommand`). LOLBin switches the clipboard command from `powershell` to `mshta`. |
 | **Staging** | Cradle obfuscation, Jitter delay | Cradle obfuscation replaces the download cradle with format-operator variable indirection and `[scriptblock]::Create()` to avoid `IEX(…Net.WebClient…)` regex patterns. Jitter delay adds a random 30–120 second `Start-Sleep` before execution to evade sandbox auto-analysis timeouts. |
 | **Payload techniques** | AMSI bypass, ETW patch, String break, Ntdll unhook, DLL mitigation, Fileless execution | Individual flags that add bypass stubs, replace detectable cmdlet names, copy on-disk ntdll `.text` over hooked sections, apply child-process binary signing policy, or enable fileless cloudflared execution. |
