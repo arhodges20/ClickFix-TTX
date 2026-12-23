@@ -420,18 +420,18 @@ tr:hover .id-cell .copy-id { opacity: 1 }
 .config-msg.ok  { color: var(--green) }
 .config-msg.err { color: var(--red) }
 
-/* ── Evasion checkboxes ─────────────────────────────────────────── */
-.evasion-presets {
+/* ── Toggle controls ───────────────────────────────────────────── */
+.preset-bar {
   display: flex; gap: 6px;
 }
 .btn-sm { padding: 5px 12px; font-size: 12px }
 .btn-sm.active {
   background: var(--accent); color: #fff; border-color: var(--accent);
 }
-.evasion-grid {
-  display: grid; gap: 10px;
+.toggle-grid {
+  display: grid; gap: 8px;
 }
-.evasion-toggle-row {
+.toggle-row {
   display: flex; align-items: flex-start; gap: 12px;
   padding: 10px 14px;
   background: var(--surface-2);
@@ -440,13 +440,14 @@ tr:hover .id-cell .copy-id { opacity: 1 }
   cursor: pointer;
   transition: border-color .15s, opacity .15s;
 }
-.evasion-toggle-row:hover { border-color: var(--border-hi) }
-.evasion-toggle-row.locked {
+.toggle-row:hover { border-color: var(--border-hi) }
+.toggle-row.locked {
   opacity: .45;
   cursor: not-allowed;
   pointer-events: none;
 }
-.evasion-toggle-row input[type=checkbox] {
+.toggle-row input[type=checkbox],
+.toggle-row input[type=radio] {
   margin-top: 2px; flex-shrink: 0;
   accent-color: var(--accent);
   width: 16px; height: 16px;
@@ -465,15 +466,33 @@ tr:hover .id-cell .copy-id { opacity: 1 }
   white-space: nowrap;
   vertical-align: middle;
 }
-.evasion-toggle-row.locked .lock-badge { display: inline-block }
-.evasion-status {
+.toggle-row.locked .lock-badge { display: inline-block }
+.toggle-status {
   margin-top: 10px;
   font: 400 12px var(--mono);
   color: var(--text-dim);
   min-height: 18px;
 }
-.evasion-status.ok { color: var(--green) }
-.evasion-status.err { color: var(--red) }
+.toggle-status.ok { color: var(--green) }
+.toggle-status.err { color: var(--red) }
+
+/* ── Copyable URL in event table ──────────────────────────────── */
+.stage-url {
+  display: inline-flex; align-items: center; gap: 6px;
+  max-width: 100%;
+}
+.stage-url a {
+  color: var(--accent); text-decoration: none;
+  overflow-wrap: anywhere; word-break: break-all;
+}
+.stage-url a:hover { text-decoration: underline }
+.stage-url .copy-url {
+  background: none; border: none; color: var(--text-dim);
+  cursor: pointer; padding: 2px; border-radius: 3px;
+  display: inline-grid; place-items: center; flex-shrink: 0;
+  transition: color .15s;
+}
+.stage-url .copy-url:hover { color: var(--accent) }
 
 /* ── Error ───────────────────────────────────────────────────────── */
 #error { color: var(--red); font: 400 12px var(--mono); min-height: 0; padding: 0 20px }
@@ -757,22 +776,22 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       </div>
       <div class="section-body">
         <p>How the clipboard command reaches the victim's system. Only one can be active at a time.</p>
-        <div class="evasion-grid">
-          <label class="evasion-toggle-row">
+        <div class="toggle-grid">
+          <label class="toggle-row">
             <input type="radio" name="delivery" value="clickfix" id="delClickfix" checked>
             <div>
               <div class="setting-label">ClickFix (Win+R)</div>
               <div class="setting-desc">Classic Run dialog paste. Victim opens Win+R and pastes a PowerShell one-liner. Subject to the 259-character limit</div>
             </div>
           </label>
-          <label class="evasion-toggle-row">
+          <label class="toggle-row">
             <input type="radio" name="delivery" value="termfix" id="delTermfix">
             <div>
               <div class="setting-label">TermFix (Win+X &rarr; Terminal)</div>
               <div class="setting-desc">Victim opens Windows Terminal via Win+X. Uses base64-encoded command to bypass Defender's ClickFix.ABA detection. Locks out AMSI/ETW (reflection patches trigger PsAttack.B)</div>
             </div>
           </label>
-          <label class="evasion-toggle-row">
+          <label class="toggle-row">
             <input type="radio" name="delivery" value="lolbin" id="delLolbin">
             <div>
               <div class="setting-label">LOLBin (mshta)</div>
@@ -780,7 +799,7 @@ tr:hover .id-cell .copy-id { opacity: 1 }
             </div>
           </label>
         </div>
-        <div class="evasion-status" id="deliveryStatus"></div>
+        <div class="toggle-status" id="deliveryStatus"></div>
       </div>
     </div>
 
@@ -799,16 +818,23 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       </div>
       <div class="section-body">
         <p>How the payload gets fetched after the clipboard command runs.</p>
-        <div class="evasion-grid">
-          <label class="evasion-toggle-row">
+        <div class="toggle-grid">
+          <label class="toggle-row">
             <input type="checkbox" id="stCradle">
             <div>
               <div class="setting-label">Cradle obfuscation</div>
               <div class="setting-desc">Breaks IEX / Net.WebClient / DownloadString patterns in the download cradle to evade static regex rules</div>
             </div>
           </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="stJitter">
+            <div>
+              <div class="setting-label">Jitter delay</div>
+              <div class="setting-desc">Adds a random 30 &ndash; 120 second sleep before execution to evade sandbox auto-analysis timeouts</div>
+            </div>
+          </label>
         </div>
-        <div class="evasion-status" id="stagingStatus"></div>
+        <div class="toggle-status" id="stagingStatus"></div>
       </div>
     </div>
 
@@ -823,49 +849,49 @@ tr:hover .id-cell .copy-id { opacity: 1 }
           </span>
           Payload techniques
         </div>
-        <div class="evasion-presets">
+        <div class="preset-bar">
           <button class="btn btn-secondary btn-sm" data-payload-preset="off">All off</button>
         </div>
       </div>
       <div class="section-body">
         <p>Techniques applied to the served .ps1 scripts on the endpoint.</p>
-        <div class="evasion-grid">
-          <label class="evasion-toggle-row" data-lockable="amsi">
+        <div class="toggle-grid">
+          <label class="toggle-row" data-lockable="amsi">
             <input type="checkbox" id="plAmsi">
             <div>
               <div class="setting-label">AMSI bypass <span class="lock-badge">Locked &mdash; TermFix</span></div>
               <div class="setting-desc">Patches AmsiScanBuffer before execution to prevent runtime scanning</div>
             </div>
           </label>
-          <label class="evasion-toggle-row" data-lockable="etw">
+          <label class="toggle-row" data-lockable="etw">
             <input type="checkbox" id="plEtw">
             <div>
               <div class="setting-label">ETW patch <span class="lock-badge">Locked &mdash; TermFix</span></div>
-              <div class="setting-desc">Disables Event Tracing for Windows to evade log-based detections. Adds random jitter delay</div>
+              <div class="setting-desc">Disables Event Tracing for Windows to evade log-based detections</div>
             </div>
           </label>
-          <label class="evasion-toggle-row">
+          <label class="toggle-row">
             <input type="checkbox" id="plStrings">
             <div>
               <div class="setting-label">String splitting</div>
               <div class="setting-desc">Splits well-known cmdlet names with PowerShell's format operator in served .ps1 scripts</div>
             </div>
           </label>
-          <label class="evasion-toggle-row">
+          <label class="toggle-row">
             <input type="checkbox" id="plUnhook">
             <div>
               <div class="setting-label">ntdll unhooking</div>
               <div class="setting-desc">Restores the pristine ntdll.dll .text section from disk before execution, stripping EDR user-mode inline hooks</div>
             </div>
           </label>
-          <label class="evasion-toggle-row">
+          <label class="toggle-row">
             <input type="checkbox" id="plMitigation">
             <div>
               <div class="setting-label">DLL mitigation policy</div>
               <div class="setting-desc">Launches PowerShell stages with PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY blocking non-Microsoft DLLs, preventing EDR sensor injection</div>
             </div>
           </label>
-          <label class="evasion-toggle-row" data-lockable="fileless">
+          <label class="toggle-row" data-lockable="fileless">
             <input type="checkbox" id="plFileless">
             <div>
               <div class="setting-label">Fileless cloudflared <span class="lock-badge">Locked &mdash; requires cloudflared module</span></div>
@@ -873,7 +899,7 @@ tr:hover .id-cell .copy-id { opacity: 1 }
             </div>
           </label>
         </div>
-        <div class="evasion-status" id="payloadStatus"></div>
+        <div class="toggle-status" id="payloadStatus"></div>
       </div>
     </div>
 

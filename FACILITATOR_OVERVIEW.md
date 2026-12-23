@@ -7,7 +7,7 @@ This is the file-by-file map for the current tabletop build. Read it alongside t
 ```text
 Participant browser
   ttx/index.html (lure and local clipboard copy; no server event)
-    -> [stage0.ps1] (staging/payload loader; only when AMSI/ETW/cradle is on; in-memory)
+    -> [stage0.ps1] (staging/payload loader; only when AMSI/ETW/cradle/jitter is on; in-memory)
        -> ttx/stage1.ps1 (dropper; in-memory)
           -> %PUBLIC%\WindowsVerification.ps1 (saved copy of ttx/rmm.ps1)
           -> WindowsVerification scheduled task (logon trigger; registration attempted)
@@ -19,7 +19,7 @@ Lab server
                    -> Event Timeline, Machine Progress, Available Hosts, CSV
 ```
 
-When no staging or payload toggles (AMSI, ETW, cradle) are active, the clipboard command downloads stage1.ps1 directly. When any of them are on, the clipboard downloads stage0.ps1 instead, which runs the bypasses first and then downloads stage1.ps1. Both stage0 and stage1 execute in-memory via `iwr | iex` and are never written to disk on the victim. When the **TermFix** delivery method is selected, stage0's content (if needed) is inlined directly into the base64-encoded command rather than downloaded as a separate file — this avoids AMSI scanning the bypass code during a two-stage download.
+When no staging or payload toggles (AMSI, ETW, cradle, jitter) are active, the clipboard command downloads stage1.ps1 directly. When any of them are on, the clipboard downloads stage0.ps1 instead, which runs the bypasses first and then downloads stage1.ps1. Both stage0 and stage1 execute in-memory via `iwr | iex` and are never written to disk on the victim. When the **TermFix** delivery method is selected, stage0's content (if needed) is inlined directly into the base64-encoded command rather than downloaded as a separate file — this avoids AMSI scanning the bypass code during a two-stage download.
 
 The first-stage script starts the loader in a separate process, so its later events can interleave with loader events. A repeat run can also produce another set of events for the same machine. The dashboard groups by reported machine name, not by a unique run ID.
 
@@ -39,7 +39,7 @@ Two files are **generated at runtime** by the facilitator and are not checked in
 
 | Generated file | When it exists | What creates it |
 | --- | --- | --- |
-| `stage0.ps1` | When AMSI, ETW, or cradle is toggled on (and TermFix delivery is not selected) | `_generate_stage0()` in transforms.py; removed when all three are off or when TermFix inlines it into the encoded command |
+| `stage0.ps1` | When AMSI, ETW, cradle, or jitter is toggled on (and TermFix delivery is not selected) | `_generate_stage0()` in transforms.py; removed when all four are off or when TermFix inlines it into the encoded command |
 | `stage1.hta` | When LOLBin delivery method is selected (and TermFix is not) | `_write_stage1_hta()` in transforms.py; removed when another delivery method is selected |
 
 ## Participant chain: exact files and events
@@ -47,7 +47,7 @@ Two files are **generated at runtime** by the facilitator and are not checked in
 | Step | File or Windows artifact | What happens | Event sent, and when |
 | --- | --- | --- | --- |
 | 1. Lure | [ttx/index.html](ttx/index.html) | The participant page presents the fake CAPTCHA prompt. A browser copy happens locally. | **None.** A copy alone is not proof of execution. |
-| 2. Staging/payload loader | `stage0.ps1` (generated at runtime; in-memory only) | When AMSI, ETW, or cradle is toggled on, the clipboard downloads and runs stage0.ps1 instead of stage1.ps1. stage0 runs the selected bypasses (AMSI patch, ETW disable, TLS setup), then downloads and executes stage1.ps1. **Skipped when none are active** — the clipboard points directly to stage1.ps1. | **None.** stage0 does not beacon; its only job is to prepare the environment for stage1. |
+| 2. Staging/payload loader | `stage0.ps1` (generated at runtime; in-memory only) | When AMSI, ETW, cradle, or jitter is toggled on, the clipboard downloads and runs stage0.ps1 instead of stage1.ps1. stage0 runs the selected bypasses (jitter delay, AMSI patch, ETW disable, TLS setup), then downloads and executes stage1.ps1. **Skipped when none are active** — the clipboard points directly to stage1.ps1. | **None.** stage0 does not beacon; its only job is to prepare the environment for stage1. |
 | 3. Dropper | [ttx/stage1.ps1](ttx/stage1.ps1) | The dropper contacts the lab server. It runs in-memory and is not saved as a local file. | `stage1-start` when the script reaches its first beacon call; configured pre-execution headers run before it. |
 | 4. Loader file | `%PUBLIC%\WindowsVerification.ps1`, sourced from [ttx/rmm.ps1](ttx/rmm.ps1) | The dropper downloads the selected loader into the public Windows folder. | `dropped` only after the file-presence check passes; this does not check its contents. |
 | 5. First loader launch | `%PUBLIC%\WindowsVerification.ps1` | The dropper asks Windows to start the saved loader in another PowerShell process. | `first-exec` **before** the launch attempt, not a process-start confirmation. |
@@ -163,11 +163,12 @@ The **Settings** tab lets a facilitator change these at runtime. Settings are or
 
 ### Staging
 
-Staging techniques affect how the payload is delivered and loaded before execution. When any of AMSI, ETW, or cradle are active, a separate **stage0.ps1** loader is generated dynamically. stage0 executes the bypasses first and then downloads stage1.ps1, so AMSI never sees the main payload. The clipboard command remains a short `iwr <url> -useb | iex` that always fits within the Run dialog limit.
+Staging techniques affect how the payload is delivered and loaded before execution. When any of AMSI, ETW, cradle, or jitter are active, a separate **stage0.ps1** loader is generated dynamically. stage0 executes the bypasses first and then downloads stage1.ps1, so AMSI never sees the main payload. The clipboard command remains a short `iwr <url> -useb | iex` that always fits within the Run dialog limit.
 
 | Toggle | Where it runs | What it does |
 | --- | --- | --- |
 | Cradle obfuscation | stage0.ps1 | Replaces stage0's download of stage1.ps1 with format-operator variable indirection and `[scriptblock]::Create()` to avoid `IEX(…Net.WebClient…)` regex patterns. |
+| Jitter delay | stage0.ps1 + script header | Adds a random 30–120 second `Start-Sleep` before execution to evade sandbox auto-analysis timeouts. When stage0 is active the sleep runs there before downloading stage1; it also runs in the script header before any payload code. |
 
 ### Payload techniques
 
@@ -176,7 +177,7 @@ Payload techniques modify the served scripts to add evasion stubs, obfuscation, 
 | Toggle | Where it runs | What it does |
 | --- | --- | --- |
 | AMSI bypass | stage0.ps1 | Uses `[char]` codes to build `AmsiUtils` / `amsiInitFailed` at runtime (avoiding string-pattern detection), then sets the field to `$true` via .NET reflection. AMSI scans stop inspecting content for the rest of the session. |
-| ETW patch | stage0.ps1 | Disables `PSEtwLogProvider` by setting `m_enabled = 0`, suppressing PowerShell script-block logging and ETW event tracing. **Adds a random 30–120 second sleep before the patch**; this is expected, not a hang. |
+| ETW patch | stage0.ps1 | Disables `PSEtwLogProvider` by setting `m_enabled = 0`, suppressing PowerShell script-block logging and ETW event tracing. |
 | String break | stage1.ps1 body | Replaces detectable cmdlet names (`Invoke-WebRequest`, `Start-Process`, etc.) with `-f` format-operator expressions in the served stage1 and install scripts. |
 | Ntdll unhook | stage1.ps1 header | Prepends a routine that attempts to copy the on-disk `ntdll.dll` `.text` section over the loaded section, restoring any API hooks an EDR placed in user-mode. It catches failures without reporting them. |
 | DLL mitigation | stage1.ps1 body | Rewrites selected child PowerShell launches to use `CreateProcess` with `PROCESS_CREATION_MITIGATION_POLICY_BLOCK_NON_MICROSOFT_BINARIES_ALWAYS_ON`, preventing EDR user-mode DLLs from loading into the child process. Falls back to a plain hidden process if the API call throws; the dashboard does not verify the policy. |

@@ -43,6 +43,7 @@ _delivery_method = 'clickfix'
 
 _staging_flags = {
     'cradle': False,
+    'jitter': False,
 }
 
 _payload_flags = {

@@ -224,16 +224,16 @@ let currentDelivery = 'clickfix';
 
 function showLaunchStatus(element, launch, successText) {
   if (!launch) {
-    element.className = 'evasion-status ok';
+    element.className = 'toggle-status ok';
     element.textContent = '\u2713 ' + successText;
     return;
   }
-  element.className = launch.within_budget ? 'evasion-status ok' : 'evasion-status err';
+  element.className = launch.within_budget ? 'toggle-status ok' : 'toggle-status err';
   element.textContent = (launch.within_budget ? '\u2713 ' + successText + ' \u00b7 ' : '\u26a0 ') + launch.message;
 }
 
 async function sendDelivery(method) {
-  deliveryStatus.className = 'evasion-status';
+  deliveryStatus.className = 'toggle-status';
   deliveryStatus.textContent = 'Applying\u2026';
   try {
     const res = await fetch('/api/delivery', {
@@ -248,11 +248,11 @@ async function sendDelivery(method) {
       if (data.flags) syncPayloadCheckboxes(data.flags);
       updateTermfixLocks();
     } else {
-      deliveryStatus.className = 'evasion-status err';
+      deliveryStatus.className = 'toggle-status err';
       deliveryStatus.textContent = data.error;
     }
   } catch(e) {
-    deliveryStatus.className = 'evasion-status err';
+    deliveryStatus.className = 'toggle-status err';
     deliveryStatus.textContent = e.message;
   }
 }
@@ -280,9 +280,10 @@ loadDelivery();
 /* ── Staging toggles ────────────────────────────────────────── */
 const stCheckboxes = {
   cradle: byId('stCradle'),
+  jitter: byId('stJitter'),
 };
 const stagingStatus = byId('stagingStatus');
-let currentStagingFlags = {cradle:false};
+let currentStagingFlags = {cradle:false, jitter:false};
 
 function syncStagingCheckboxes(flags) {
   for (const [k, cb] of Object.entries(stCheckboxes)) cb.checked = flags[k];
@@ -290,7 +291,7 @@ function syncStagingCheckboxes(flags) {
 }
 
 async function sendStagingFlags(flags) {
-  stagingStatus.className = 'evasion-status';
+  stagingStatus.className = 'toggle-status';
   stagingStatus.textContent = 'Applying\u2026';
   try {
     const res = await fetch('/api/staging', {
@@ -302,11 +303,11 @@ async function sendStagingFlags(flags) {
       syncStagingCheckboxes(data.flags);
       showLaunchStatus(stagingStatus, data.launch, 'Applied');
     } else {
-      stagingStatus.className = 'evasion-status err';
+      stagingStatus.className = 'toggle-status err';
       stagingStatus.textContent = data.error;
     }
   } catch(e) {
-    stagingStatus.className = 'evasion-status err';
+    stagingStatus.className = 'toggle-status err';
     stagingStatus.textContent = e.message;
   }
 }
@@ -375,7 +376,7 @@ function updatePayloadPresetButtons() {
 }
 
 async function sendPayloadFlags(flags) {
-  payloadStatus.className = 'evasion-status';
+  payloadStatus.className = 'toggle-status';
   payloadStatus.textContent = 'Applying\u2026';
   try {
     const res = await fetch('/api/payload', {
@@ -387,11 +388,11 @@ async function sendPayloadFlags(flags) {
       syncPayloadCheckboxes(data.flags);
       showLaunchStatus(payloadStatus, null, 'Applied');
     } else {
-      payloadStatus.className = 'evasion-status err';
+      payloadStatus.className = 'toggle-status err';
       payloadStatus.textContent = data.error;
     }
   } catch(e) {
-    payloadStatus.className = 'evasion-status err';
+    payloadStatus.className = 'toggle-status err';
     payloadStatus.textContent = e.message;
   }
 }
@@ -740,11 +741,38 @@ async function refresh(){
 
     for (const event of visible.slice(-250).reverse()) {
       const tr = document.createElement('tr');
-      for (const value of [formatTime(event.time), event.host, event.user, event.stage]) {
+      for (const value of [formatTime(event.time), event.host, event.user]) {
         const td = document.createElement('td');
         td.textContent = value || '\u2014';
         tr.append(td);
       }
+      const stageTd = document.createElement('td');
+      const stage = event.stage || '\u2014';
+      const urlPrefix = 'cloudflared-url-';
+      if (stage.startsWith(urlPrefix)) {
+        const tunnelUrl = stage.slice(urlPrefix.length);
+        const wrap = document.createElement('span');
+        wrap.className = 'stage-url';
+        const link = document.createElement('a');
+        link.href = tunnelUrl;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = tunnelUrl;
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'copy-url';
+        copyBtn.title = 'Copy URL';
+        copyBtn.innerHTML = SVG_COPY;
+        copyBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const ok = await copyText(tunnelUrl);
+          flashIcon(copyBtn, ok);
+        });
+        wrap.append(link, copyBtn);
+        stageTd.append(wrap);
+      } else {
+        stageTd.textContent = stage;
+      }
+      tr.append(stageTd);
       rows.append(tr);
     }
     byId('empty').hidden = visible.length > 0;
