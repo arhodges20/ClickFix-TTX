@@ -51,7 +51,7 @@ Two files are **generated at runtime** by the facilitator and are not checked in
 | 3. Dropper | [ttx/stage1.ps1](ttx/stage1.ps1) | The dropper contacts the lab server. It runs in-memory and is not saved as a local file. | `stage1-start` when the script reaches its first beacon call; configured pre-execution headers run before it. |
 | 4. Loader file | `%PUBLIC%\WindowsVerification.ps1`, sourced from [ttx/rmm.ps1](ttx/rmm.ps1) | The dropper downloads the selected loader into the public Windows folder. | `dropped` only after the file-presence check passes; this does not check its contents. |
 | 5. First loader launch | `%PUBLIC%\WindowsVerification.ps1` | The dropper asks Windows to start the saved loader in another PowerShell process. | `first-exec` **before** the launch attempt, not a process-start confirmation. |
-| 6. Logon task | Scheduled task `WindowsVerification` | The dropper attempts to register a task for the current user's logon that runs the saved loader. | `persist` **before** registration; `done` after the registration attempt. Neither proves the task was created. |
+| 6. Logon task | Scheduled task `WindowsVerification` | The dropper attempts to register a task for the current user's logon that runs the saved loader. **Skipped when fileless execution is enabled** — the sequence goes directly from `first-exec` to `done`. | `persist` **before** registration; `done` after the registration attempt. Neither proves the task was created. |
 | 7. Loader fetch | `%PUBLIC%\rmm-<tool>.ps1`, sourced from `ttx/rmm/<tool>/install.ps1` | The saved loader writes `%PUBLIC%\WindowsVerification.log`, fetches the selected module's installer script, and runs it in the loader's PowerShell context. | `rmm-installer-fetch-failed` if the installer file is absent after fetch; otherwise `rmm-start-<tool>` before the module runs. |
 | 8. Module | See the module paths below | The module handles its own payload and reports its own progress. | Module-specific events; there is no single all-tools “access confirmed” event. |
 
@@ -147,6 +147,8 @@ The quick tunnel URL is unauthenticated — anyone with the URL gets shell acces
 | diag-page.html (web shell page) | **Yes** | `%PUBLIC%\diag-page.html` (cloudflared-webshell module only) |
 | diag-svc.ps1 (web shell listener) | **Yes** | `%PUBLIC%\diag-svc.ps1` (cloudflared-webshell module only) |
 
+When **fileless execution** is enabled, `stage1.ps1` writes the loader to a random `%TEMP%` path instead of `%PUBLIC%\WindowsVerification.ps1`, skips persistence, and deletes the file after launch. The RMM loader similarly writes to `%TEMP%` and cleans up. Cloudflared modules download the binary to a random temp path and delete it after launch; the web shell variant keeps its HTML and listener script entirely in memory via `$env:` variables and `-EncodedCommand`.
+
 The [cleanup script](cleanup-scripts/Remove-ClickFixTTX.ps1) covers all on-disk artifacts and also scrubs in-memory evidence (RunMRU entries, PSReadLine history, clipboard, prefetch).
 
 ## Delivery, staging, payload, and difficulty settings
@@ -181,7 +183,7 @@ Payload techniques modify the served scripts to add evasion stubs, obfuscation, 
 | String break | stage1.ps1 body | Replaces detectable cmdlet names (`Invoke-WebRequest`, `Start-Process`, etc.) with `-f` format-operator expressions in the served stage1 and install scripts. |
 | Ntdll unhook | stage1.ps1 header | Prepends a routine that attempts to copy the on-disk `ntdll.dll` `.text` section over the loaded section, restoring any API hooks an EDR placed in user-mode. It catches failures without reporting them. |
 | DLL mitigation | stage1.ps1 body | Rewrites selected child PowerShell launches to use `CreateProcess` with `PROCESS_CREATION_MITIGATION_POLICY_BLOCK_NON_MICROSOFT_BINARIES_ALWAYS_ON`, preventing EDR user-mode DLLs from loading into the child process. Falls back to a plain hidden process if the API call throws; the dashboard does not verify the policy. |
-| Fileless execution | stage1.ps1 body | Enables fileless cloudflared execution (requires the cloudflared module). Locked when a non-cloudflared module is selected. |
+| Fileless execution | stage1.ps1 body | Enables fileless cloudflared execution (requires the cloudflared module). Uses random temp paths instead of `%PUBLIC%`, skips persistence (`persist` event is omitted), and deletes files after launch. The web shell variant keeps HTML and listener in memory. Locked when a non-cloudflared module is selected. |
 
 The default participant workflow targets the **Windows Run dialog**. The facilitator measures the generated clipboard value against a 259-character Run dialog budget. All standard combinations fit within this limit because staging/payload code lives in stage0, not the clipboard. The dashboard shows `within_budget: true/false` in the launch diagnostics. When TermFix delivery is selected, the participant page switches to a TermFix workflow (Win+X → Terminal) which has no character limit; the Run budget does not apply.
 
