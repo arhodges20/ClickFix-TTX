@@ -1407,7 +1407,8 @@ class FacilitatorTests(unittest.TestCase):
                 self.assertNotIn('$env:PUBLIC\\cloudflared-tunnel.log', result)
                 self.assertIn('-PassThru', result)
                 self.assertIn('$proc.Id', result)
-                self.assertNotIn("Get-Process -Name $Check", result)
+                self.assertIn("if (-not (Get-Process -Id $proc.Id", result)
+                self.assertIn("$WasRunning = [bool](Get-Process -Name $Check", result)
 
     def test_fileless_transforms_cloudflared_webshell(self):
         """Fileless flag rewrites cloudflared web shell to keep scripts in memory."""
