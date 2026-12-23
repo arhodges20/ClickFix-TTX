@@ -24,10 +24,10 @@ The repository keeps exercise delivery, facilitator display, and Windows reset s
 | `entrypoint.sh` | Prepares served copies, starts the web services and participant tunnel, activates the selected module, and applies the session URL. |
 | `facilitator/prepare.py` | Copies module source files into the served tree and replaces deployment values for the built-in modules. A new module's settings need an explicit mapping here. |
 | `ttx/select-rmm.sh` and `ttx/set-url.sh` | Set the active module in the served loader and update session URLs in served scripts. Module `install.ps1` files are included in URL rewriting. |
-| `facilitator/server.py` | Reads event requests from the web log, supplies dashboard data, and handles live module, configuration, difficulty, evasion, and weaponization settings. |
+| `facilitator/server.py` | Reads event requests from the web log, supplies dashboard data, and handles live module, configuration, difficulty, delivery, staging, and payload settings. |
 | `cleanup-scripts/Remove-ClickFixTTX.ps1` | Resets known Windows artifacts and checks for survivors through `Get-TTXArtifacts`. New modules are not covered automatically. |
 
-Module source files in the checkout remain unchanged when the container prepares a session. The container serves prepared copies. Settings changed in the dashboard update the running container and served copies; they do **not** write back to `.env`. After a container restart, `.env` supplies the initial deployment values and selected module again. Difficulty, evasion, and weaponization reset to Normal and Off.
+Module source files in the checkout remain unchanged when the container prepares a session. The container serves prepared copies. Settings changed in the dashboard update the running container and served copies; they do **not** write back to `.env`. After a container restart, `.env` supplies the initial deployment values and selected module again. Difficulty, delivery, staging, and payload settings reset to Normal / ClickFix / Off.
 
 ## Adding a module: integration checklist
 
@@ -54,13 +54,13 @@ The menu and dashboard discover manifests automatically. A visible menu entry or
 
 ## Changing the facilitator view or scenario
 
-The dashboard's **Dashboard** tab shows status, available hosts, machine progress, and the event timeline. Its **Settings** tab contains module selection, deployment values, script difficulty/evasion choices, and weaponization toggles. The participant page in `ttx/index.html` is a separate surface. Update the appropriate surface and its explanatory text together; do not assume that a dashboard label proves a product connection. The [facilitator overview](FACILITATOR_OVERVIEW.md) documents what the current events actually establish.
+The dashboard's **Dashboard** tab shows status, available hosts, machine progress, and the event timeline. Its **Settings** tab contains module selection, deployment values, delivery method, staging, payload technique toggles, and script difficulty. The participant page in `ttx/index.html` is a separate surface. Update the appropriate surface and its explanatory text together; do not assume that a dashboard label proves a product connection. The [facilitator overview](FACILITATOR_OVERVIEW.md) documents what the current events actually establish.
 
 For new event types, review both the server parser in `facilitator/server.py` and the client-side progress rules in `facilitator/index.html`. The server reads `/beacon` requests from the web log; the dashboard groups them by reported machine name. The displayed Ready/Installed labels are computed from event names and may need adjustment for a new module. Exported CSV contains the event timeline, not a separate confirmation from the RMM product.
 
 The dashboard has no login or HTTPS and can return deployment values through its API. Keep port 3000 within the intended lab network when adding controls or data to this surface.
 
-The dashboard's Run budget reports only clipboard command length. When Defender evasion is on, the participant page switches to a TermFix workflow and the Run budget does not apply. Keep documentation current when a branch changes launch behavior, test coverage, or cleanup expectations.
+The dashboard's Run budget reports only clipboard command length. When the TermFix delivery method is selected, the participant page switches to a TermFix workflow and the Run budget does not apply. Keep documentation current when a branch changes launch behavior, test coverage, or cleanup expectations.
 
 ## Review before sharing a change
 
