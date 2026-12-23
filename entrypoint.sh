@@ -9,7 +9,7 @@ python3 /opt/ttx/facilitator/prepare.py
 nginx &
 
 # Facilitator view is published on port 3000 via docker compose.
-python3 /opt/ttx/facilitator/server.py &
+PYTHONPATH=/opt/ttx python3 -m facilitator.server &
 
 # 3. fresh quick tunnel
 pkill -f "cloudflared tunnel" 2>/dev/null || true; sleep 1
