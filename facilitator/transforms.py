@@ -461,7 +461,7 @@ def _fileless_cloudflared_transform(text, filepath):
 
     text = text.replace(
         '$File  = "$env:PUBLIC\\cloudflared.exe"',
-        "$File  = Join-Path $env:TEMP ([System.IO.Path]::GetRandomFileName() + '.tmp')",
+        "$File  = Join-Path $env:TEMP ([System.IO.Path]::GetRandomFileName() + '.exe')",
     )
     text = text.replace(
         '$LogFile = "$env:PUBLIC\\cloudflared-tunnel.log"',
