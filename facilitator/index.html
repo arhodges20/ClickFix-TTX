@@ -512,7 +512,7 @@ tr:hover .id-cell .copy-id { opacity: 1 }
 <body>
 
 <!-- ── Top bar ───────────────────────────────────────────────────── -->
-<nav class="topbar">
+<nav class="topbar" aria-label="Facilitator navigation">
   <div class="shell topbar-inner">
     <div class="brand">
       <div class="brand-icon">
@@ -545,7 +545,7 @@ tr:hover .id-cell .copy-id { opacity: 1 }
   </div>
 </nav>
 
-<div class="shell">
+<main class="shell">
 
   <!-- ════════════════════════════════════════════════════════════════
        TAB: Dashboard
@@ -558,7 +558,7 @@ tr:hover .id-cell .copy-id { opacity: 1 }
     </div>
 
     <div class="participant-link">
-      <span class="link-icon" aria-hidden="true">↗</span>
+      <span class="link-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6m0-6L10 14"/><path d="M10 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-5"/></svg></span>
       <div class="link-details"><strong>Participant page</strong><span id="url">Loading…</span></div>
       <button class="btn btn-secondary" id="urlCopy" type="button" aria-label="Copy participant URL">Copy link</button>
     </div>
@@ -582,18 +582,18 @@ tr:hover .id-cell .copy-id { opacity: 1 }
     <!-- ── Available hosts ────────────────────────────────────────── -->
     <div class="section">
       <div class="section-head">
-        <div class="section-title">
+        <h2 class="section-title">
           <span class="icon icon-purple">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>
             </svg>
           </span>
-          Available Hosts
-        </div>
+          Available hosts
+        </h2>
         <div class="topbar-meta" id="hostCount" style="font-size:12px">0 ready</div>
       </div>
-      <div class="tbl-wrap">
-        <table>
+      <div class="tbl-wrap" tabindex="0" role="region" aria-label="Available hosts">
+        <table aria-label="Available hosts">
           <thead><tr>
             <th>Machine</th><th>Module</th><th>Connection ID</th><th>Password</th><th>Status</th>
           </tr></thead>
@@ -602,25 +602,26 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       </div>
       <div id="hostEmpty" class="empty-state">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
-        <div>No hosts have reported in yet</div>
+        <strong>No hosts have reported in yet</strong>
+        <p>Reported hosts will appear here as the exercise progresses.</p>
       </div>
     </div>
 
     <!-- ── Machine progress ───────────────────────────────────────── -->
     <div class="section">
       <div class="section-head">
-        <div class="section-title">
+        <h2 class="section-title">
           <span class="icon icon-green">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="2" y="3" width="20" height="14" rx="2"/>
               <path d="M8 21h8m-4-4v4"/>
             </svg>
           </span>
-          Machine Progress
-        </div>
+          Machine progress
+        </h2>
       </div>
-      <div class="tbl-wrap">
-        <table>
+      <div class="tbl-wrap" tabindex="0" role="region" aria-label="Machine progress">
+        <table aria-label="Machine progress">
           <thead><tr>
             <th>Machine</th><th>Stage 1</th><th>Module</th><th>Password</th><th>ID Report</th>
           </tr></thead>
@@ -629,47 +630,49 @@ tr:hover .id-cell .copy-id { opacity: 1 }
       </div>
       <div id="progressEmpty" class="empty-state">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
-        <div>No machines have reported in yet</div>
+        <strong>No machine activity yet</strong>
+        <p>Reported stages will appear here for each machine.</p>
       </div>
     </div>
 
     <!-- ── Event timeline ─────────────────────────────────────────── -->
     <div class="section">
       <div class="section-head">
-        <div class="section-title">
+        <h2 class="section-title">
           <span class="icon icon-amber">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
             </svg>
           </span>
-          Event Timeline
-        </div>
+          Event timeline
+        </h2>
         <div class="filter-bar">
-          <select id="machineFilter"><option value="">All machines</option></select>
+          <select id="machineFilter" aria-label="Filter events by machine"><option value="">All machines</option></select>
           <button class="btn btn-secondary" id="clearEvents" title="Clear all events">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/>
             </svg>
             Clear
           </button>
-          <a href="/api/export.csv"><button class="btn btn-secondary">
+          <a href="/api/export.csv" class="btn btn-secondary">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>
             </svg>
             Export CSV
-          </button></a>
+          </a>
         </div>
       </div>
       <p id="error"></p>
-      <div class="tbl-wrap">
-        <table>
+      <div class="tbl-wrap" tabindex="0" role="region" aria-label="Event timeline">
+        <table aria-label="Event timeline">
           <thead><tr><th>Time</th><th>Machine</th><th>User</th><th>Stage</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
       <div id="empty" class="empty-state">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-        <div>Waiting for beacon events</div>
+        <strong>Waiting for events</strong>
+        <p>New activity will appear here automatically.</p>
       </div>
     </div>
 
@@ -933,7 +936,7 @@ tr:hover .id-cell .copy-id { opacity: 1 }
   </div><!-- /tabSettings -->
 
   <div class="footer">ClickFix TTX · Facilitator Dashboard</div>
-</div>
+</main>
 
 <script src="/app.js"></script>
 </body>

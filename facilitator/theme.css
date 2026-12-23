@@ -268,3 +268,198 @@ td { color: #d1d9e3 }
   .topbar-right, .tab-bar { width: 100% }
   .tab-btn { flex: 1; justify-content: center }
 }
+
+/* Monitoring view: consistent spacing, readable data, and contained scrolling. */
+.topbar-inner { min-height: 76px }
+.brand-copy strong { font-size: 14px; letter-spacing: -.015em }
+.brand-copy small { font-size: 10px; margin-top: 5px }
+.topbar-right { gap: 24px }
+.topbar .tab-btn { min-height: 40px }
+.topbar .tz-select { min-height: 36px }
+.topbar :focus-visible,
+#tabDashboard :focus-visible {
+  outline: 2px solid #b5abed;
+  outline-offset: 4px;
+}
+
+#tabDashboard { padding-bottom: 8px }
+#tabDashboard .page-intro { align-items: center; margin-top: 36px; gap: 24px }
+#tabDashboard .eyebrow { color: #b5abed; letter-spacing: .14em }
+#tabDashboard h1 { margin-top: 8px; font-size: 32px; font-weight: 650; line-height: 1.2 }
+#tabDashboard .page-intro p { margin-top: 9px; font-size: 14px; line-height: 1.6 }
+#tabDashboard .live-pill { padding: 7px 11px; font-size: 11px; white-space: nowrap }
+
+#tabDashboard .participant-link {
+  margin-top: 28px;
+  padding: 16px 20px;
+  gap: 14px;
+  background: linear-gradient(110deg, #202435, var(--surface));
+  border-color: #414052;
+  border-radius: 12px;
+}
+#tabDashboard .link-icon { width: 38px; height: 38px; background: #2c2c41; color: #c5bdf0 }
+#tabDashboard .link-details { gap: 4px }
+#tabDashboard .link-details strong { font-size: 12px; color: #c6bddf }
+#tabDashboard .link-details #url { font-size: 12px; line-height: 1.6; color: var(--text) }
+#tabDashboard .btn { min-height: 36px; text-decoration: none; justify-content: center; gap: 7px }
+#tabDashboard .btn svg { flex-shrink: 0 }
+
+#tabDashboard .stats { margin-top: 16px; gap: 16px }
+#tabDashboard .stat {
+  position: relative;
+  justify-content: center;
+  min-width: 0;
+  min-height: 108px;
+  padding: 20px 22px;
+  gap: 10px;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #1b212c, var(--surface));
+}
+#tabDashboard .stat-label { font-size: 12px; font-weight: 500 }
+#tabDashboard .stat-value { font-size: 22px; line-height: 1.25; font-weight: 600; letter-spacing: -.025em }
+#tabDashboard #machines { font-size: 30px; font-variant-numeric: tabular-nums }
+
+#tabDashboard .section { margin-top: 24px; border-radius: 12px; border-color: #303846 }
+#tabDashboard .section-head { min-height: 64px; padding: 16px 20px; gap: 16px }
+#tabDashboard .section-title { font: 600 14px var(--sans); letter-spacing: -.015em; gap: 10px }
+#tabDashboard .section-title .icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+#tabDashboard .section-title .icon svg { width: 15px; height: 15px }
+#tabDashboard .icon-purple { background: var(--accent-soft); color: #b5abed }
+#tabDashboard #hostCount {
+  padding: 4px 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: 500 11px var(--sans);
+}
+
+#tabDashboard .tbl-wrap { max-height: 480px; scrollbar-width: thin; scrollbar-color: #465164 transparent }
+#tabDashboard table { min-width: 640px }
+#tabDashboard th {
+  padding: 12px 20px;
+  background: #1b222d;
+  color: #a8b4c5;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  border-radius: 0;
+}
+#tabDashboard td {
+  padding: 14px 20px;
+  font-size: 12px;
+  line-height: 1.6;
+  vertical-align: middle;
+  border-bottom-color: #252d3a;
+}
+#tabDashboard td:first-child { color: #e0e7f0; white-space: nowrap }
+#tabDashboard tbody tr:hover { background: rgba(129, 120, 184, .055) }
+#tabDashboard .chip { padding: 4px 8px; white-space: nowrap; font-weight: 500; border-radius: 5px }
+#tabDashboard #rows td { overflow-wrap: anywhere }
+#tabDashboard #rows td:first-child { color: var(--text-dim); font-size: 11px; font-variant-numeric: tabular-nums }
+#tabDashboard #rows td:last-child { color: #c3bbdf }
+#tabDashboard .filter-bar { gap: 8px }
+#tabDashboard .filter-bar select { min-height: 36px; max-width: 220px; font-size: 12px }
+#tabDashboard #clearEvents { background: transparent; border-color: transparent; color: var(--text-dim) }
+#tabDashboard #clearEvents:hover { border-color: var(--border-hi); background: var(--surface-2); color: var(--text) }
+
+#tabDashboard .empty-state { padding: 36px 20px 40px; text-align: center }
+#tabDashboard .empty-state svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  margin: 0 auto 14px;
+  opacity: 1;
+  color: #8591a7;
+}
+#tabDashboard .empty-state strong { display: block; font-size: 13px; font-weight: 500; color: #d3dbe7 }
+#tabDashboard .empty-state p { margin-top: 6px; font-size: 12px; color: var(--text-dim); line-height: 1.6 }
+#tabDashboard .callout {
+  padding: 16px 18px;
+  border-left: 2px solid #8178b8;
+  border-radius: 0 8px 8px 0;
+  background: #151c26;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--text-dim);
+}
+
+/* Settings uses the same page rhythm without altering its controls. */
+#tabSettings { padding-bottom: 8px }
+#tabSettings .page-intro { margin-top: 36px; margin-bottom: 28px }
+#tabSettings .eyebrow { color: #b5abed; letter-spacing: .14em }
+#tabSettings h1 { margin-top: 8px; font-size: 32px; font-weight: 650; line-height: 1.2 }
+#tabSettings .page-intro p { margin-top: 9px; font-size: 14px; line-height: 1.6 }
+#tabSettings .section { margin-top: 24px; border-radius: 12px }
+#tabSettings .section-head { min-height: 60px; padding: 18px 20px; gap: 12px }
+#tabSettings .section-title { font-size: 14px; letter-spacing: -.015em }
+#tabSettings .section-meta { font-size: 11px; white-space: nowrap }
+#tabSettings .section-body { padding: 20px }
+#tabSettings .section-body > p { font-size: 13px; line-height: 1.7; max-width: 76ch }
+#tabSettings .lure-cards { gap: 12px; margin-top: 18px }
+#tabSettings .lure-card { border-width: 1px; padding: 18px; gap: 10px }
+#tabSettings .lure-card-desc { font-size: 12px; line-height: 1.65 }
+#tabSettings .switch-row { margin-top: 18px; gap: 12px }
+#tabSettings .switch-row select { min-width: 0 }
+#tabSettings .btn { min-height: 36px }
+#tabSettings .config-grid { margin-top: 18px; gap: 14px }
+#tabSettings .config-group { padding: 16px; gap: 14px; border-color: var(--border); border-radius: 10px }
+#tabSettings .config-group h3 { font-size: 12px; color: var(--text) }
+#tabSettings .config-field { gap: 7px; min-width: 0 }
+#tabSettings .config-field input { min-width: 0; min-height: 38px }
+#tabSettings .config-actions { margin-top: 18px; flex-wrap: wrap }
+#tabSettings .exercise-options { gap: 16px; align-items: start }
+#tabSettings .exercise-options .section-head { min-height: auto; padding-bottom: 0 }
+#tabSettings .exercise-options .section:last-child .section-head { padding-bottom: 20px }
+#tabSettings .exercise-options .section-body { padding-top: 12px }
+#tabSettings .exercise-options .section-body > p { font-size: 12px }
+#tabSettings .toggle-grid { margin-top: 16px; gap: 10px }
+#tabSettings .toggle-row { padding: 14px; border-radius: 8px }
+#tabSettings .setting-desc { line-height: 1.6; margin-top: 5px }
+
+@media (max-width: 700px) {
+  #tabSettings .exercise-options { gap: 0 }
+}
+
+@media (max-width: 800px) {
+  #tabDashboard .section-head { flex-wrap: wrap }
+  #tabDashboard .filter-bar { width: 100%; justify-content: flex-start; flex-wrap: wrap }
+  #tabDashboard .filter-bar select { flex: 1; max-width: none; min-width: 120px }
+}
+@media (max-width: 560px) {
+  .topbar-inner { padding: 14px; gap: 16px }
+  .topbar-right { width: 100%; margin: 0; gap: 12px; justify-content: space-between }
+  .topbar .tab-bar { width: auto; gap: 4px }
+  .topbar .tab-btn { flex: none; padding: 8px 10px; font-size: 12px }
+  .topbar .tz-select { min-width: 0; max-width: 110px }
+  #tabDashboard .page-intro { margin-top: 26px; gap: 14px }
+  #tabDashboard h1 { font-size: 28px }
+  #tabDashboard .page-intro p { font-size: 13px }
+  #tabDashboard .participant-link { margin-top: 22px; padding: 16px; gap: 12px; align-items: flex-start }
+  #tabDashboard .participant-link .btn { width: 100%; margin-left: 0 }
+  #tabDashboard .stats { gap: 10px }
+  #tabDashboard .stat { padding: 16px; min-height: 100px; gap: 8px }
+  #tabDashboard .stat-value { font-size: 18px }
+  #tabDashboard .stats .stat:last-child { flex-direction: row; align-items: center; justify-content: space-between; min-height: 72px }
+  #tabDashboard .section { margin-top: 18px }
+  #tabDashboard .section-head { padding: 14px 16px }
+  #tabDashboard th, #tabDashboard td { padding-left: 16px; padding-right: 16px }
+  #tabDashboard .filter-bar select { width: 100%; flex-basis: 100% }
+  #tabDashboard .filter-bar .btn { flex: 1 }
+  #tabDashboard .empty-state { padding: 30px 16px }
+  #tabSettings .page-intro { margin-top: 26px; margin-bottom: 22px }
+  #tabSettings h1 { font-size: 28px }
+  #tabSettings .page-intro p { font-size: 13px }
+  #tabSettings .section { margin-top: 18px }
+  #tabSettings .section-head { padding: 16px }
+  #tabSettings .section-body { padding: 16px }
+  #tabSettings .lure-cards, #tabSettings .config-grid { gap: 10px }
+  #tabSettings .switch-row { flex-wrap: wrap; gap: 10px }
+  #tabSettings .switch-row select { flex-basis: 100%; width: 100% }
+  #tabSettings .switch-row .btn { width: 100%; justify-content: center }
+  #tabSettings .section-meta { white-space: normal }
+}
