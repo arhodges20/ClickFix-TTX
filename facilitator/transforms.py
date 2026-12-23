@@ -831,10 +831,14 @@ def _apply_all_transforms():
         source = _evasion_body_transforms(source)
         header = _weapon_header() + _evasion_header()
         source = _insert_header(source, header)
+        is_module_installer = ps1.parent != state.ROOT and ps1.name == 'install.ps1'
         if state._difficulty == 'hard':
             source = _strip_ps1_comments(source)
         elif state._difficulty == 'extra-hard':
-            source = _obfuscate_ps1(source)
+            if is_module_installer:
+                source = _strip_ps1_comments(source)
+            else:
+                source = _obfuscate_ps1(source)
         ps1.write_text(source)
     _apply_cradle_evasion()
 
